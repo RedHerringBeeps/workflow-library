@@ -47,3 +47,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for branch naming, commit style and the p
 ## About
 
 Templates designed by Denis Polishuk, an AI agents and business automation builder with 14 years across IT, security and automation. [LinkedIn](https://www.linkedin.com/in/denispolishuk)
+
+## Licence
+
+The templates and their documentation are under [CC BY 4.0](LICENSE-CONTENT.md): reuse and adapt them, with credit. The scripts, site code and CI are under the [MIT License](LICENSE).
