@@ -32,4 +32,4 @@ The READMEs render on GitHub without a build, and the site deploys straight from
 
 ## Privacy scan
 
-`validate.py` blocks emails, ID-like tokens, phone numbers, links inside zap trees, history words and business figures. Names that must never appear are never committed: CI reads them from the `BANNED_TERMS` secret, and locally from the git-ignored `banned-terms.local.txt`.
+`validate.py` blocks emails, ID-like tokens, phone numbers, links inside zap trees, history words and business figures. Names that must never appear are never committed: CI reads them from the `BANNED_TERMS` secret, and locally from the git-ignored `banned-terms.local.txt`. Matches are printed masked so logs never reveal the list. A pre-push hook (`scripts/hooks/pre-push`, enabled with `git config core.hooksPath scripts/hooks`) runs the same check on every commit being pushed, so nothing reaches GitHub without passing it.

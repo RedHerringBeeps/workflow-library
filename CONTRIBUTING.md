@@ -1,5 +1,15 @@
 # Contributing
 
+## One-time setup
+
+Turn on the pre-push safety net, which blocks any push whose commits contain a private term or fail validation:
+
+```
+git config core.hooksPath scripts/hooks
+```
+
+Private terms live in `banned-terms.local.txt` (git-ignored, one per line) and in the `BANNED_TERMS` Actions secret. Matches are always printed masked.
+
 ## Workflow
 
 1. Branch from `main`: `feat/<slug>-<topic>`, `fix/<slug>-<topic>` or `docs/<topic>`.
