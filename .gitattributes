@@ -1,0 +1,19 @@
+# Normalize line endings: store LF in the repo, check out LF everywhere,
+# so generated files are byte-identical on Windows, macOS and CI.
+* text=auto eol=lf
+
+*.py    text eol=lf diff=python
+*.json  text eol=lf
+*.md    text eol=lf diff=markdown
+*.html  text eol=lf diff=html
+*.yml   text eol=lf
+
+# Generated outputs: collapse in diffs, mark as generated for GitHub stats
+site/index.html     linguist-generated=true -diff
+site/library.json  linguist-generated=true
+templates/*/README.md linguist-generated=true
+shared/README.md    linguist-generated=true
+
+*.png binary
+*.jpg binary
+*.svg text eol=lf
