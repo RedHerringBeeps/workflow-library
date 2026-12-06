@@ -1,0 +1,619 @@
+{
+ "slug": "inbound-lead-qualifier",
+ "name": "Inbound Lead Qualifier",
+ "dept": "Sales",
+ "tagline": "Every inbound lead researched, judged for fit and answered with a rep-approved draft",
+ "lede": "For sales teams that want fast, considered replies to inbound leads without hand research. Zapier Agents research each new HubSpot lead's company, judge fit against your ideal customer profile and prepare a reply that a rep approves before it is sent.",
+ "case": {
+  "problem": "Reps spend time researching every inbound lead by hand before they know whether it is worth a reply, so strong leads wait and weak ones get silence.",
+  "steps": [
+   "An agent looks up the new lead's company and returns its sources",
+   "A second agent judges fit against your ideal customer profile",
+   "A reply is drafted and waits in HubSpot for a rep to approve"
+  ],
+  "time": "Reps skip the manual company lookup and start from a ready summary and draft.",
+  "mistakes": "Thin or missing research stops the flow, and unsure verdicts go to a person instead of producing a confident-sounding wrong reply.",
+  "calm": "Every lead gets the same careful first look, and nothing reaches a prospect until a rep has read and approved it."
+ },
+ "stations": [
+  {
+   "name": "New inbound lead",
+   "sub": "HubSpot",
+   "kind": "sys"
+  },
+  {
+   "name": "Research the company",
+   "sub": "Zapier Agents, web",
+   "kind": "ai",
+   "edge": "company, domain"
+  },
+  {
+   "name": "Judge fit",
+   "sub": "Zapier Agents",
+   "kind": "ai",
+   "edge": "research summary"
+  },
+  {
+   "name": "Draft the reply",
+   "sub": "Zapier Agents",
+   "kind": "ai",
+   "edge": "verdict, confidence"
+  },
+  {
+   "name": "Rep approves, sends",
+   "sub": "HubSpot task",
+   "kind": "human",
+   "edge": "draft for review"
+  }
+ ],
+ "decisions": [
+  [
+   "Research first, then judge",
+   "The fit agent sees only the research summary and your profile, so each verdict rests on sources a rep can check rather than on guesses."
+  ],
+  [
+   "A person sends every reply",
+   "The agent prepares a draft; a rep edits, approves and sends it from HubSpot. Nothing reaches a prospect without a human decision."
+  ],
+  [
+   "Unsure goes to the owner",
+   "A low-confidence or unclear verdict skips the draft and becomes a task for the lead owner, who decides with the saved findings in front of them."
+  ],
+  [
+   "Stop when research is empty",
+   "No sources means no verdict and no draft. The lead is flagged for manual research instead of being judged on nothing."
+  ]
+ ],
+ "highlights": [
+  [
+   "Structured agent outputs",
+   "Verdict, confidence and found fields come back fixed, so Paths branch on values instead of parsing free text."
+  ],
+  [
+   "Reasoning saved on the lead",
+   "Summary, sources, verdict and reasoning are stored before any draft, giving reps and reviewers a clear audit trail."
+  ],
+  [
+   "Confidence threshold you control",
+   "Set the cutoff that sends a verdict to a person; start strict and relax it as trust grows."
+  ],
+  [
+   "Every outcome logged centrally",
+   "The shared Log & alert records each run and posts failures to Slack with a link to the lead."
+  ],
+  [
+   "Failure check on the handoff",
+   "If the rep task fails to save, the team is alerted instead of a lead silently waiting."
+  ]
+ ],
+ "zaps": [
+  {
+   "name": "Qualify and draft",
+   "tree": {
+    "kind": "step",
+    "app": "HubSpot",
+    "action": "new_lead",
+    "label": "New inbound lead arrives",
+    "note": "Fires when a new lead is created in HubSpot, for example from a website form.",
+    "children": [
+     {
+      "kind": "step",
+      "app": "Zapier Agents",
+      "action": "agent",
+      "label": "Agent: look up the company",
+      "note": "Searches the web for what the company does and its size. Returns summary, size, sources and a found yes or no.",
+      "ai": true,
+      "children": [
+       {
+        "kind": "branch",
+        "app": "Paths",
+        "action": "branch",
+        "label": "Any research found?",
+        "children": [
+         {
+          "kind": "path",
+          "app": "Paths",
+          "action": "filter",
+          "label": "No sources",
+          "note": "Found is no, or the source list is empty.",
+          "children": [
+           {
+            "kind": "step",
+            "app": "HubSpot",
+            "action": "update_record",
+            "label": "Flag lead for manual research",
+            "note": "Marks the lead for a person to research. No verdict or draft is produced.",
+            "children": [
+             {
+              "kind": "step",
+              "app": "Sub-Zap",
+              "action": "call_subzap",
+              "label": "Log & alert (shared)",
+              "note": "Records the run as needs manual research."
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "kind": "path",
+          "app": "Paths",
+          "action": "filter",
+          "label": "Sources found",
+          "children": [
+           {
+            "kind": "step",
+            "app": "Zapier Agents",
+            "action": "agent",
+            "label": "Agent: score fit against profile",
+            "note": "Reads only the research summary and your ideal customer profile. Returns verdict (fit, not a fit, unsure), confidence 0 to 100 and reasoning.",
+            "ai": true,
+            "children": [
+             {
+              "kind": "step",
+              "app": "HubSpot",
+              "action": "update_record",
+              "label": "Save findings on the lead",
+              "note": "Stores summary, sources, verdict, confidence and reasoning on the lead before any draft, as the audit trail.",
+              "children": [
+               {
+                "kind": "branch",
+                "app": "Paths",
+                "action": "branch",
+                "label": "Is the verdict clear?",
+                "children": [
+                 {
+                  "kind": "path",
+                  "app": "Paths",
+                  "action": "filter",
+                  "label": "Unsure or confidence below 70",
+                  "note": "Also catches an empty or unexpected verdict value.",
+                  "children": [
+                   {
+                    "kind": "step",
+                    "app": "HubSpot",
+                    "action": "create_record",
+                    "label": "Owner task: decide on lead",
+                    "note": "Creates a task for the lead owner linking the saved findings. The owner sets the verdict and writes the reply.",
+                    "human": true,
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Sub-Zap",
+                      "action": "call_subzap",
+                      "label": "Log & alert (shared)",
+                      "note": "Records the run as handed to the owner."
+                     }
+                    ]
+                   }
+                  ]
+                 },
+                 {
+                  "kind": "path",
+                  "app": "Paths",
+                  "action": "filter",
+                  "label": "Clear verdict",
+                  "note": "Fit or not a fit, with confidence 70 or higher.",
+                  "children": [
+                   {
+                    "kind": "step",
+                    "app": "Zapier Agents",
+                    "action": "agent",
+                    "label": "Agent: write reply draft",
+                    "note": "Fit: proposes next steps toward a call. Not a fit: a polite, helpful note. Returns subject and body and never sends.",
+                    "ai": true,
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "HubSpot",
+                      "action": "create_record",
+                      "label": "Rep task with draft reply",
+                      "note": "Assigns the draft to the lead's rep as a task. The rep edits, approves and sends it from HubSpot.",
+                      "human": true,
+                      "children": [
+                       {
+                        "kind": "branch",
+                        "app": "Paths",
+                        "action": "branch",
+                        "label": "Succeeded?",
+                        "children": [
+                         {
+                          "kind": "path",
+                          "app": "Paths",
+                          "action": "filter",
+                          "label": "Yes",
+                          "children": [
+                           {
+                            "kind": "step",
+                            "app": "Sub-Zap",
+                            "action": "call_subzap",
+                            "label": "Log & alert (shared)",
+                            "note": "Records the run as draft waiting for the rep."
+                           }
+                          ]
+                         },
+                         {
+                          "kind": "path",
+                          "app": "Paths",
+                          "action": "filter",
+                          "label": "Failed",
+                          "children": [
+                           {
+                            "kind": "step",
+                            "app": "Sub-Zap",
+                            "action": "call_subzap",
+                            "label": "Log & alert (shared)",
+                            "note": "Records the failure and posts a Slack alert linking to the lead."
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "addons": {
+  "headline": "Add-ons that get the best leads answered first, learn from how reps edit drafts and keep non-fit leads warm.",
+  "ideas": [
+   {
+    "title": "Response window watch",
+    "trend": "Speed-to-lead targets with automatic escalation",
+    "what": "An hourly check finds fit leads whose draft is still unsent past the response window, nudges the rep, then escalates to a sales manager.",
+    "value": "Strong leads stop going cold in a review queue, and managers see misses while they can still act.",
+    "effort": "M"
+   },
+   {
+    "title": "Hot lead fast lane",
+    "trend": "Real-time routing of high-intent leads",
+    "what": "Fit leads with high confidence trigger an instant Slack message to the owner with the research summary and a link to the draft.",
+    "value": "The leads most likely to buy get the fastest, best-prepared first reply.",
+    "effort": "S"
+   },
+   {
+    "title": "Learn from rep edits",
+    "trend": "Human feedback as ongoing AI evaluation",
+    "what": "AI compares each draft with the email the rep actually sent and records how much was edited and whether the verdict was overridden.",
+    "value": "Shows where the agent's judgment or tone misses, so prompts and fit rules improve on evidence.",
+    "effort": "M"
+   },
+   {
+    "title": "Nurture the non-fits",
+    "trend": "Recycling leads instead of closing them out",
+    "what": "Not-a-fit leads join a HubSpot nurture list with the reason recorded, instead of ending after one polite reply.",
+    "value": "Smaller or early-stage companies stay in a conversation and can come back when they grow.",
+    "effort": "S"
+   },
+   {
+    "title": "Weekly lead insight digest",
+    "trend": "Proactive AI insights from workflow data",
+    "what": "A weekly schedule reads the scoring table; AI summarizes fit rate, common non-fit reasons, edit levels and missed windows for sales and marketing.",
+    "value": "Marketing sees which campaigns bring fit leads; sales leads see agent quality and response discipline.",
+    "effort": "M"
+   }
+  ],
+  "sources": [
+   [
+    "Enterprise Lead Qualification Agent (Zapier Agents template)",
+    "https://zapier.com/agents/templates/enterprise-lead-qualification-agent-71c1cd"
+   ],
+   [
+    "Speed to lead in 2026 (LeanData)",
+    "https://www.leandata.com/resources/speed-to-lead-in-2026/"
+   ],
+   [
+    "Inbound lead SLA escalation with AI (Taskade)",
+    "https://www.taskade.com/automate/sales/lead-sla-escalation"
+   ],
+   [
+    "Common AI lead scoring pitfalls (Rework)",
+    "https://resources.rework.com/libraries/ai-for-sales-operations/common-ai-lead-scoring-pitfalls"
+   ],
+   [
+    "AI SDR (Make blog)",
+    "https://www.make.com/blog/ai-sdr"
+   ]
+  ],
+  "zaps": [
+   {
+    "name": "Qualify and draft",
+    "tree": {
+     "kind": "step",
+     "app": "HubSpot",
+     "action": "new_lead",
+     "label": "New inbound lead arrives",
+     "note": "Fires when a new lead is created in HubSpot, for example from a website form.",
+     "children": [
+      {
+       "kind": "stub",
+       "label": "Same steps as the core workflow",
+       "children": [
+        {
+         "kind": "step",
+         "app": "Zapier Tables",
+         "action": "create_record",
+         "label": "Add lead to scoring table",
+         "note": "One row per lead: arrival time, size, industry, verdict and confidence. Feeds the response clock, edit tracking and weekly digest.",
+         "new": true,
+         "children": [
+          {
+           "kind": "branch",
+           "app": "Paths",
+           "action": "branch",
+           "label": "Is the verdict clear?",
+           "children": [
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "Unsure or confidence below 70",
+             "note": "Also catches an empty or unexpected verdict value.",
+             "children": [
+              {
+               "kind": "stub",
+               "label": "Same steps as the core workflow"
+              }
+             ]
+            },
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "Clear verdict",
+             "note": "Fit or not a fit, with confidence 70 or higher.",
+             "children": [
+              {
+               "kind": "step",
+               "app": "Zapier Agents",
+               "action": "agent",
+               "label": "Agent: write reply draft",
+               "note": "Fit: proposes next steps toward a call. Not a fit: a polite, helpful note. Returns subject and body and never sends.",
+               "ai": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "HubSpot",
+                 "action": "create_record",
+                 "label": "Rep task with draft reply",
+                 "note": "Assigns the draft to the lead's rep as a task. The rep edits, approves and sends it from HubSpot.",
+                 "human": true,
+                 "children": [
+                  {
+                   "kind": "branch",
+                   "app": "Paths",
+                   "action": "branch",
+                   "label": "Which verdict?",
+                   "new": true,
+                   "children": [
+                    {
+                     "kind": "path",
+                     "app": "Paths",
+                     "action": "filter",
+                     "label": "Fit, confidence 85 or higher",
+                     "note": "A threshold the sales team sets and tunes from the scoring table.",
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "step",
+                       "app": "Slack",
+                       "action": "direct_message",
+                       "label": "Ping owner about hot lead",
+                       "note": "Direct message to the lead owner with the research summary, reasoning and a link to the rep task.",
+                       "new": true,
+                       "children": [
+                        {
+                         "kind": "stub",
+                         "label": "Same steps as the core workflow"
+                        }
+                       ]
+                      }
+                     ]
+                    },
+                    {
+                     "kind": "path",
+                     "app": "Paths",
+                     "action": "filter",
+                     "label": "Not a fit",
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "step",
+                       "app": "HubSpot",
+                       "action": "update_record",
+                       "label": "Add to nurture list",
+                       "note": "Adds the lead to a nurture list with the not-a-fit reason, so marketing keeps a useful conversation going.",
+                       "new": true,
+                       "children": [
+                        {
+                         "kind": "stub",
+                         "label": "Same steps as the core workflow"
+                        }
+                       ]
+                      }
+                     ]
+                    },
+                    {
+                     "kind": "path",
+                     "app": "Paths",
+                     "action": "filter",
+                     "label": "Fit, confidence 70 to 84",
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "stub",
+                       "label": "Same steps as the core workflow"
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "Reply window and feedback",
+    "tree": {
+     "kind": "step",
+     "app": "Schedule",
+     "action": "everyHour",
+     "label": "Hourly during working hours",
+     "note": "Compares open fit leads with the response window the sales team sets.",
+     "new": true,
+     "children": [
+      {
+       "kind": "step",
+       "app": "Zapier Tables",
+       "action": "find_record",
+       "label": "Find leads awaiting reply",
+       "note": "Scoring table rows with a draft out and no sent reply recorded yet.",
+       "new": true,
+       "children": [
+        {
+         "kind": "step",
+         "app": "Looping",
+         "action": "loop_values_line_items",
+         "label": "Repeat for each lead",
+         "note": "Runs the checks below once per open lead.",
+         "new": true,
+         "children": [
+          {
+           "kind": "step",
+           "app": "HubSpot",
+           "action": "find_record",
+           "label": "Read task and sent email",
+           "note": "Gets the rep task status and, if sent, the rep's email and its send time.",
+           "new": true,
+           "children": [
+            {
+             "kind": "branch",
+             "app": "Paths",
+             "action": "branch",
+             "label": "Where is the reply?",
+             "new": true,
+             "children": [
+              {
+               "kind": "path",
+               "app": "Paths",
+               "action": "filter",
+               "label": "Reply sent",
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "AI by Zapier",
+                 "action": "get_completion",
+                 "label": "AI: compare draft with sent",
+                 "note": "Returns edit level (none, light, heavy), whether the rep changed the verdict and a one-line reason.",
+                 "ai": true,
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "step",
+                   "app": "Zapier Tables",
+                   "action": "update_record",
+                   "label": "Save reply time and edits",
+                   "note": "Stores time to reply, edit level and any verdict change on the lead's row for the weekly digest.",
+                   "new": true
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "kind": "path",
+               "app": "Paths",
+               "action": "filter",
+               "label": "Past window, not nudged",
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "Slack",
+                 "action": "direct_message",
+                 "label": "Remind the rep",
+                 "note": "Reminds the rep with the lead, the verdict and a link to the waiting draft.",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "step",
+                   "app": "Zapier Tables",
+                   "action": "update_record",
+                   "label": "Note the reminder time",
+                   "note": "Saves when the rep was reminded, so a second miss escalates.",
+                   "new": true
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "kind": "path",
+               "app": "Paths",
+               "action": "filter",
+               "label": "Past window, already nudged",
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "Slack",
+                 "action": "channel_message",
+                 "label": "Escalate to a sales manager",
+                 "note": "Posts the lead, owner and waiting time to a sales team channel so a manager can reassign or follow up.",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "step",
+                   "app": "Sub-Zap",
+                   "action": "call_subzap",
+                   "label": "Log & alert (shared)",
+                   "note": "Records the run as response window missed.",
+                   "new": true
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
