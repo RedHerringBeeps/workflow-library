@@ -6,6 +6,21 @@
  "lede": "For revenue and billing teams running startup, education or non-profit discount programs. AI researches each applicant against your eligibility rules and recommends a decision with sources; a reviewer signs off, and the billing note or applicant request is drafted.",
  "demo": "demo/discount-eligibility-reviewer.html",
  "embed": "demo/discount-eligibility-reviewer-embed.html",
+ "summary": "Checks each discount applicant online against your rules and recommends approve, decline or ask for more proof, with sources. A reviewer confirms every approval or decline before the billing team is told. Requests for missing proof are drafted for a person to send.",
+ "safety": [
+  [
+   "Human approval",
+   "A reviewer confirms every approval or decline before billing is told."
+  ],
+  [
+   "Error alerts",
+   "If research or saving fails, owners get a message and the application is retried."
+  ],
+  [
+   "Audit trail",
+   "Each application keeps its reasons, sources, reviewer and sign-off time on record."
+  ]
+ ],
  "case": {
   "problem": "Discount programs for startups, schools or non-profits need someone to look up every applicant online and judge them against the rules, one at a time.",
   "steps": [

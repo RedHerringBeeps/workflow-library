@@ -6,6 +6,12 @@
   "lede": "For partnership teams that answer the same partner questions every day. It sorts each email, drafts a reply in the thread for a person to send, and turns their edits into approved knowledge-base answers.",
   "demo": "demo/partner-inbox-agent.html",
   "embed": "demo/partner-inbox-agent-embed.html",
+  "summary": "Sorts each new partner email and writes a draft reply in the same thread for the partner manager to edit and send; emails with no good answer wait for a person. Useful edits become saved answers for future drafts once someone approves them.",
+  "safety": [
+    ["Human approval", "Only drafts are written. A person sends every reply and approves new answers."],
+    ["Error alerts", "If a draft fails, the owners get a message and the email stays unread."],
+    ["Audit trail", "Every email's outcome is logged; each new answer records who approved it and when."]
+  ],
   "case": {
     "problem": "Partner inboxes fill with the same questions about payments, tracking links and terms, and every answer is typed from memory, so replies slow down and drift apart.",
     "steps": [

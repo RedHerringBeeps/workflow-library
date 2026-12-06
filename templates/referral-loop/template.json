@@ -6,6 +6,21 @@
  "lede": "For recruiting teams that want referring employees kept in the loop without extra work. Each day it checks the ATS, maps every referred candidate to a privacy-safe stage bucket and messages the referrer in Slack when something changes.",
  "demo": "demo/referral-loop.html",
  "embed": "demo/referral-loop-embed.html",
+ "summary": "Each day, tells employees when a candidate they referred reaches a new stage, using plain names like interviewing or offer, never internal hiring details. If an employee's work email is missing, HR is asked to add it rather than guessing.",
+ "safety": [
+  [
+   "Human approval",
+   "Updates go out automatically; missing work emails are added by HR, never guessed."
+  ],
+  [
+   "Error alerts",
+   "If anything fails, the team is told why, and it tries again tomorrow."
+  ],
+  [
+   "Audit trail",
+   "Every update and HR request is logged: which candidate, what changed and when."
+  ]
+ ],
  "case": {
   "problem": "Employees who refer a candidate rarely hear back, so they chase recruiters for status and slowly lose faith in the referral program.",
   "steps": [

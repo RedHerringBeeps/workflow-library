@@ -6,6 +6,12 @@
  "lede": "For IT teams that want employees to help themselves without letting the knowledge base go stale. A chatbot answers from Confluence, hands unsolved chats to Jira Service Management as complete requests, and turns well-documented solved tickets into articles a person approves.",
  "demo": "demo/self-learning-it-helpdesk.html",
  "embed": "demo/self-learning-it-helpdesk-embed.html",
+ "summary": "A chatbot answers employees' IT questions from the help articles and turns chats it cannot solve into complete tickets for the IT team. Well-documented solved tickets become new help articles, published only after a reviewer approves them.",
+ "safety": [
+  ["Human approval", "A reviewer approves every new help article. Nothing publishes automatically."],
+  ["Error alerts", "If a ticket or article cannot be saved, IT is alerted with the details."],
+  ["Audit trail", "Every reviewer decision and documentation tip is logged with its ticket and score."]
+ ],
  "case": {
   "problem": "Employees wait on IT for answers that are already written down somewhere, and the best fixes stay buried in closed tickets nobody reads again.",
   "steps": [

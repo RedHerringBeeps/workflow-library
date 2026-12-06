@@ -8,6 +8,21 @@
       "lede": "For partnership teams that answer the same partner questions every day. It sorts each email, drafts a reply in the thread for a person to send, and turns their edits into approved knowledge-base answers.",
       "demo": "demo/partner-inbox-agent.html",
       "embed": "demo/partner-inbox-agent-embed.html",
+      "summary": "Sorts each new partner email and writes a draft reply in the same thread for the partner manager to edit and send; emails with no good answer wait for a person. Useful edits become saved answers for future drafts once someone approves them.",
+      "safety": [
+        [
+          "Human approval",
+          "Only drafts are written. A person sends every reply and approves new answers."
+        ],
+        [
+          "Error alerts",
+          "If a draft fails, the owners get a message and the email stays unread."
+        ],
+        [
+          "Audit trail",
+          "Every email's outcome is logged; each new answer records who approved it and when."
+        ]
+      ],
       "case": {
         "problem": "Partner inboxes fill with the same questions about payments, tracking links and terms, and every answer is typed from memory, so replies slow down and drift apart.",
         "steps": [
@@ -1130,6 +1145,21 @@
       "lede": "For IT teams that want employees to help themselves without letting the knowledge base go stale. A chatbot answers from Confluence, hands unsolved chats to Jira Service Management as complete requests, and turns well-documented solved tickets into articles a person approves.",
       "demo": "demo/self-learning-it-helpdesk.html",
       "embed": "demo/self-learning-it-helpdesk-embed.html",
+      "summary": "A chatbot answers employees' IT questions from the help articles and turns chats it cannot solve into complete tickets for the IT team. Well-documented solved tickets become new help articles, published only after a reviewer approves them.",
+      "safety": [
+        [
+          "Human approval",
+          "A reviewer approves every new help article. Nothing publishes automatically."
+        ],
+        [
+          "Error alerts",
+          "If a ticket or article cannot be saved, IT is alerted with the details."
+        ],
+        [
+          "Audit trail",
+          "Every reviewer decision and documentation tip is logged with its ticket and score."
+        ]
+      ],
       "case": {
         "problem": "Employees wait on IT for answers that are already written down somewhere, and the best fixes stay buried in closed tickets nobody reads again.",
         "steps": [
@@ -2192,6 +2222,21 @@
       "lede": "For customer experience teams that want leaders to hear every customer, not a sample. AI reads each helpdesk conversation every night and builds daily, weekly and monthly voice-of-customer briefs per product line, checked before they go out by email and Slack.",
       "demo": "demo/customer-pulse-briefings.html",
       "embed": "demo/customer-pulse-briefings-embed.html",
+      "summary": "Reads every support conversation each night and turns them into daily, weekly and monthly briefs for each product line. Daily and weekly briefs go out on their own; a CX lead approves the monthly brief for leaders and checks anything unclear.",
+      "safety": [
+        [
+          "Human approval",
+          "A CX lead approves the monthly leaders' brief. Anything unclear waits for review."
+        ],
+        [
+          "Error alerts",
+          "If a night's conversations fail to load, the owners are alerted to rerun it."
+        ],
+        [
+          "Audit trail",
+          "Every brief traces back to real conversations, and monthly briefs record who approved them."
+        ]
+      ],
       "case": {
         "problem": "Leaders hear about support through a small hand-read sample of conversations, so trends surface late and depend on who did the reading.",
         "steps": [
@@ -3425,6 +3470,21 @@
       "lede": "For finance teams that bill in Stripe and keep the books in NetSuite. Each finalized invoice is matched to a customer, given the right tax lines and posted with its payment, with AI cleaning up customer names and a person handling anything unclear.",
       "demo": "demo/stripe-netsuite-invoice-sync.html",
       "embed": "demo/stripe-netsuite-invoice-sync-embed.html",
+      "summary": "Copies each finished Stripe invoice and its payment into NetSuite with the right customer and tax, so the finance team no longer types them in. Unclear customer names wait for a finance person, and each morning both systems are checked against each other.",
+      "safety": [
+        [
+          "Human approval",
+          "Normal invoices post on their own. Unclear names wait for a finance person."
+        ],
+        [
+          "Error alerts",
+          "If NetSuite rejects an invoice, the owners get a message right away."
+        ],
+        [
+          "Audit trail",
+          "Each posted invoice and payment is logged, so it traces back to Stripe."
+        ]
+      ],
       "case": {
         "problem": "Finance teams that bill in Stripe but close the books in an ERP often re-key invoices by hand, which is slow, error-prone and hard to audit.",
         "steps": [
@@ -5425,6 +5485,21 @@
       "lede": "For revenue and billing teams running startup, education or non-profit discount programs. AI researches each applicant against your eligibility rules and recommends a decision with sources; a reviewer signs off, and the billing note or applicant request is drafted.",
       "demo": "demo/discount-eligibility-reviewer.html",
       "embed": "demo/discount-eligibility-reviewer-embed.html",
+      "summary": "Checks each discount applicant online against your rules and recommends approve, decline or ask for more proof, with sources. A reviewer confirms every approval or decline before the billing team is told. Requests for missing proof are drafted for a person to send.",
+      "safety": [
+        [
+          "Human approval",
+          "A reviewer confirms every approval or decline before billing is told."
+        ],
+        [
+          "Error alerts",
+          "If research or saving fails, owners get a message and the application is retried."
+        ],
+        [
+          "Audit trail",
+          "Each application keeps its reasons, sources, reviewer and sign-off time on record."
+        ]
+      ],
       "case": {
         "problem": "Discount programs for startups, schools or non-profits need someone to look up every applicant online and judge them against the rules, one at a time.",
         "steps": [
@@ -6414,6 +6489,21 @@
       "lede": "For HR teams who chase time-off balances and missing timesheets by hand. Upload an HRIS report to Slack, approve a preview, and each employee and manager gets a personal DM; new hires get a welcome message and email.",
       "demo": "demo/hr-nudge-engine.html",
       "embed": "demo/hr-nudge-engine-embed.html",
+      "summary": "Turns the time-off or timesheet report HR shares into a personal reminder message for each employee and their manager, sent only after HR checks a preview and chooses send or cancel. New hires get a welcome message and email.",
+      "safety": [
+        [
+          "Human approval",
+          "Nobody gets a reminder until HR checks the preview and picks send or cancel."
+        ],
+        [
+          "Error alerts",
+          "If a message fails, HR gets an alert with a way to resend it."
+        ],
+        [
+          "Audit trail",
+          "Every message is logged: who got it, what kind, and when."
+        ]
+      ],
       "case": {
         "problem": "HR exports time-off and timesheet reports, then chases each person by hand or posts a generic channel reminder that the people who need it ignore.",
         "steps": [
@@ -7532,6 +7622,21 @@
       "lede": "For recruiting teams that want referring employees kept in the loop without extra work. Each day it checks the ATS, maps every referred candidate to a privacy-safe stage bucket and messages the referrer in Slack when something changes.",
       "demo": "demo/referral-loop.html",
       "embed": "demo/referral-loop-embed.html",
+      "summary": "Each day, tells employees when a candidate they referred reaches a new stage, using plain names like interviewing or offer, never internal hiring details. If an employee's work email is missing, HR is asked to add it rather than guessing.",
+      "safety": [
+        [
+          "Human approval",
+          "Updates go out automatically; missing work emails are added by HR, never guessed."
+        ],
+        [
+          "Error alerts",
+          "If anything fails, the team is told why, and it tries again tomorrow."
+        ],
+        [
+          "Audit trail",
+          "Every update and HR request is logged: which candidate, what changed and when."
+        ]
+      ],
       "case": {
         "problem": "Employees who refer a candidate rarely hear back, so they chase recruiters for status and slowly lose faith in the referral program.",
         "steps": [

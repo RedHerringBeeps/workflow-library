@@ -6,6 +6,21 @@
  "lede": "For HR teams who chase time-off balances and missing timesheets by hand. Upload an HRIS report to Slack, approve a preview, and each employee and manager gets a personal DM; new hires get a welcome message and email.",
  "demo": "demo/hr-nudge-engine.html",
  "embed": "demo/hr-nudge-engine-embed.html",
+ "summary": "Turns the time-off or timesheet report HR shares into a personal reminder message for each employee and their manager, sent only after HR checks a preview and chooses send or cancel. New hires get a welcome message and email.",
+ "safety": [
+  [
+   "Human approval",
+   "Nobody gets a reminder until HR checks the preview and picks send or cancel."
+  ],
+  [
+   "Error alerts",
+   "If a message fails, HR gets an alert with a way to resend it."
+  ],
+  [
+   "Audit trail",
+   "Every message is logged: who got it, what kind, and when."
+  ]
+ ],
  "case": {
   "problem": "HR exports time-off and timesheet reports, then chases each person by hand or posts a generic channel reminder that the people who need it ignore.",
   "steps": [

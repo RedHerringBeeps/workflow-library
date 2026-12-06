@@ -6,6 +6,21 @@
   "lede": "For finance teams that bill in Stripe and keep the books in NetSuite. Each finalized invoice is matched to a customer, given the right tax lines and posted with its payment, with AI cleaning up customer names and a person handling anything unclear.",
   "demo": "demo/stripe-netsuite-invoice-sync.html",
   "embed": "demo/stripe-netsuite-invoice-sync-embed.html",
+  "summary": "Copies each finished Stripe invoice and its payment into NetSuite with the right customer and tax, so the finance team no longer types them in. Unclear customer names wait for a finance person, and each morning both systems are checked against each other.",
+  "safety": [
+    [
+      "Human approval",
+      "Normal invoices post on their own. Unclear names wait for a finance person."
+    ],
+    [
+      "Error alerts",
+      "If NetSuite rejects an invoice, the owners get a message right away."
+    ],
+    [
+      "Audit trail",
+      "Each posted invoice and payment is logged, so it traces back to Stripe."
+    ]
+  ],
   "case": {
     "problem": "Finance teams that bill in Stripe but close the books in an ERP often re-key invoices by hand, which is slow, error-prone and hard to audit.",
     "steps": [

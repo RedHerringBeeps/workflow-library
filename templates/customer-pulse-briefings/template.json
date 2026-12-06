@@ -6,6 +6,21 @@
  "lede": "For customer experience teams that want leaders to hear every customer, not a sample. AI reads each helpdesk conversation every night and builds daily, weekly and monthly voice-of-customer briefs per product line, checked before they go out by email and Slack.",
  "demo": "demo/customer-pulse-briefings.html",
  "embed": "demo/customer-pulse-briefings-embed.html",
+ "summary": "Reads every support conversation each night and turns them into daily, weekly and monthly briefs for each product line. Daily and weekly briefs go out on their own; a CX lead approves the monthly brief for leaders and checks anything unclear.",
+ "safety": [
+  [
+   "Human approval",
+   "A CX lead approves the monthly leaders' brief. Anything unclear waits for review."
+  ],
+  [
+   "Error alerts",
+   "If a night's conversations fail to load, the owners are alerted to rerun it."
+  ],
+  [
+   "Audit trail",
+   "Every brief traces back to real conversations, and monthly briefs record who approved them."
+  ]
+ ],
  "case": {
   "problem": "Leaders hear about support through a small hand-read sample of conversations, so trends surface late and depend on who did the reading.",
   "steps": [
