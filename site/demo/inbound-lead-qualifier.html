@@ -7,14 +7,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Try the Inbound Lead Qualifier · Workflow Library</title>
-<meta name="description" content="Run the Inbound Lead Qualifier template on made-up leads and see every step, decision, human checkpoint and audit record. A simulation: nothing is sent, stored or fetched.">
+<meta name="description" content="Pick a scenario and watch the Inbound Lead Qualifier template run on a made-up lead: every step, decision and human checkpoint. A simulation: nothing is sent, stored or fetched.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&amp;family=Red+Hat+Text:wght@400;500;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="demo.css">
-<script src="inbound-lead-qualifier.js" defer></script>
+<link rel="stylesheet" href="demo.css?v=4">
+<script src="inbound-lead-qualifier.js?v=4" defer></script>
 </head>
 <body>
-<a class="skip" href="#cv-band">Skip to the demo</a>
+<a class="skip" href="#scenarios">Skip to the demo</a>
 <div class="namebar"><div class="wrap"><span><b>Denis Polishuk</b> · AI Agents &amp; Business Automation Builder</span><span><a href="https://www.linkedin.com/in/denispolishuk">LinkedIn</a><a href="https://github.com/RedHerringBeeps/workflow-library">GitHub</a></span></div></div>
 
 <header class="band top">
@@ -22,32 +22,25 @@
     <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../">Workflow library</a></li><li><a href="../#inbound-lead-qualifier">Inbound Lead Qualifier</a></li><li aria-current="page">Interactive demo</li></ol></nav>
     <p class="eyebrow">Sales · Interactive demo</p>
     <h1>Try the Inbound Lead Qualifier</h1>
-    <p class="lede">Pick a made-up lead, set your rules and press Run. Each step shows what went in and what came out, which path the run took, where a person takes over and what lands in the audit trail.</p>
-    <ul class="facts">
-      <li><b>Simulated AI.</b> Fixed rules stand in for the three agents, so the same input always gives the same result.</li>
-      <li><b>Nothing leaves this page.</b> No server, no AI calls, nothing stored or sent.</li>
-      <li><b>Fictional data.</b> Every company, person and web address here is made up.</li>
-    </ul>
+    <p class="lede">Pick a scenario and watch the workflow run. Click any node to see what it received and returned.</p>
+    <p class="facts-line">A simulation: the AI steps are fixed rules, nothing is sent or stored, and every company here is made up.</p>
   </div>
 </header>
 
 <main>
-<section class="cv-band" id="cv-band" aria-labelledby="cv-h">
+<section class="cv-band" id="cv-band" aria-label="Workflow">
   <div class="cv-wide">
     <div class="cv-head">
-      <div>
-        <h2 id="cv-h">The workflow</h2>
-        <p class="hint">Press Run to execute it on the lead set up below. Click any node to see what it received and returned.</p>
-      </div>
+      <div class="scenarios" id="scenarios" role="group" aria-label="Scenarios"></div>
       <ul class="legend" aria-label="Legend">
         <li><span class="lg lg-ai" aria-hidden="true"></span>AI agent, simulated</li>
         <li><span class="lg lg-hu" aria-hidden="true"></span>Waits for a person</li>
         <li><span class="lg lg-ok" aria-hidden="true">✓</span>Ran</li>
         <li><span class="lg lg-err" aria-hidden="true">!</span>Failed</li>
         <li><span class="lg lg-wait" aria-hidden="true"></span>Waiting</li>
-        <li><span class="lg-item" aria-hidden="true">1 item</span>Data passed on</li>
       </ul>
     </div>
+    <p class="lead-line"><span class="meta">Lead:</span> <span id="lead-line"></span></p>
     <div class="cv-frame">
       <div class="canvas" id="canvas" role="group" aria-label="Workflow canvas. Tab moves between nodes; each node opens its details.">
         <div class="stage" id="stage"><div class="plane" id="plane"></div></div>
@@ -56,69 +49,12 @@
       <div class="cv-zoom" id="cv-zoom" role="group" aria-label="Zoom">
         <button type="button" data-z="0">Fit</button><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="-1" aria-label="Zoom out">−</button>
       </div>
-      <button type="button" class="cv-run" id="cv-run">Run workflow</button>
     </div>
   </div>
 </section>
 
-<section class="band">
-  <div class="wrap demo">
-    <form id="cfg" class="controls" novalidate aria-labelledby="cfg-h">
-      <h2 id="cfg-h">Set up the run</h2>
-      <fieldset>
-        <legend>1. The lead</legend>
-        <label for="sample">Sample lead</label>
-        <select id="sample"></select>
-
-        <label for="company">Company name</label>
-        <input id="company" type="text" autocomplete="off" spellcheck="false" required aria-describedby="domain-hint">
-        <p class="hint" id="domain-hint">Website, made up from the name: <output id="domain">—</output></p>
-
-        <label for="contact">Contact first name</label>
-        <input id="contact" type="text" autocomplete="off" spellcheck="false">
-
-        <div class="row2">
-          <div><label for="industry">Industry</label><select id="industry"></select></div>
-          <div><label for="size">Employees</label><select id="size"></select></div>
-        </div>
-
-        <label for="presence">What the web says <span class="sim">simulated research</span></label>
-        <select id="presence" aria-describedby="presence-hint"></select>
-        <p class="hint" id="presence-hint">Stands in for the research agent's web search.</p>
-
-        <label for="message">Message from the form</label>
-        <textarea id="message" rows="3" aria-describedby="msg-count"></textarea>
-        <p class="hint count" id="msg-count">0/240</p>
-      </fieldset>
-
-      <fieldset>
-        <legend>2. Your rules</legend>
-        <fieldset class="checks" id="icp">
-          <legend>Ideal customer: industries</legend>
-        </fieldset>
-
-        <label for="minsize">Ideal customer: minimum employees</label>
-        <select id="minsize"></select>
-
-        <label for="threshold">Confidence threshold <output id="th-out" for="threshold">70</output></label>
-        <input id="threshold" type="range" min="50" max="95" step="5" value="70" aria-describedby="th-hint">
-        <p class="hint" id="th-hint">A verdict below this goes to the lead owner instead of getting a draft. Start strict and relax it as trust grows.</p>
-      </fieldset>
-
-      <fieldset>
-        <legend>3. Break something</legend>
-        <label for="fail">Simulate a failure</label>
-        <select id="fail" aria-describedby="fail-hint"></select>
-        <p class="hint" id="fail-hint">See the error alert. The rep task failure only shows on runs that reach a draft.</p>
-      </fieldset>
-
-      <p class="err" id="form-err" role="alert" hidden></p>
-      <div class="actions">
-        <button type="submit" class="btn run" id="run">Run the workflow</button>
-        <button type="button" class="btn ghost" id="reset">Reset</button>
-      </div>
-    </form>
-
+<section class="band ndv-band">
+  <div class="wrap">
     <section class="results" aria-labelledby="ndv-h">
       <div id="outcome" class="outcome" hidden></div>
       <div class="ndv-head">
@@ -130,40 +66,11 @@
         </div>
       </div>
       <div id="ndv-body" class="ndv-body"></div>
-
-      <section class="audit" aria-labelledby="audit-h">
-        <div class="audit-head">
-          <h2 id="audit-h">Audit trail</h2>
-          <button type="button" class="btn ghost small" id="clear-audit">Clear</button>
-        </div>
-        <p class="hint">One row per action, as the shared Log &amp; alert block writes it. Kept in this tab only and gone on reload.</p>
-        <div class="tablewrap" tabindex="0" role="region" aria-labelledby="audit-h">
-          <table>
-            <thead><tr><th scope="col">Time</th><th scope="col">Lead</th><th scope="col">Outcome</th><th scope="col">Approved by</th><th scope="col">Alert</th></tr></thead>
-            <tbody id="audit-rows"><tr class="empty"><td colspan="5">No runs yet.</td></tr></tbody>
-          </table>
-        </div>
-      </section>
+      <p class="back"><a href="../#inbound-lead-qualifier">See the full template: business case, design decisions and add-ons</a></p>
     </section>
   </div>
 </section>
 </main>
-
-<section class="band soft">
-  <div class="wrap about">
-    <div>
-      <h2>What the demo shows</h2>
-      <p>The same twelve core steps as the template, laid out left to right, with the shared Log &amp; alert and error watcher blocks. The three agent steps are replaced by fixed scoring rules, so you can see exactly why a lead lands where it does.</p>
-    </div>
-    <ul class="points">
-      <li><b>Research first, then judge.</b> No sources means no verdict and no draft.</li>
-      <li><b>Your threshold decides.</b> Unsure or low-confidence verdicts go to the lead owner.</li>
-      <li><b>A person sends every reply.</b> The run stops at the rep task; nothing is sent by the workflow.</li>
-      <li><b>Failures are loud.</b> A failed step writes an audit row and alerts the owners channel.</li>
-    </ul>
-    <p class="back"><a class="btn ink" href="../#inbound-lead-qualifier">See the full workflow diagram</a></p>
-  </div>
-</section>
 
 <footer class="band foot"><div class="wrap"><p>© 2026 Denis Polishuk · Template under CC BY 4.0, code under the MIT License</p></div></footer>
 </body>

@@ -5,24 +5,25 @@
  *   - No eval, no new Function, no string timers, no innerHTML / outerHTML / insertAdjacentHTML.
  *     All text reaches the page through textContent; the page's Content-Security-Policy enforces
  *     this with Trusted Types, so an HTML string sink would throw instead of rendering.
- *   - Inputs are plain values: fixed choices (checked against allow-lists), one slider and short
- *     text fields that are cleaned and cut to a maximum length.
+ *   - Visitors pick one of four fixed scenarios; there is no free-text input at all.
  *   - No network, no storage, nothing in the URL. The AI steps are fixed rules, labelled simulated.
  */
 (() => {
   'use strict';
 
   /* ---------- fixed choices ---------- */
-  const INDUSTRIES = ['Logistics', 'Manufacturing', 'Software', 'Healthcare', 'Retail', 'Hospitality', 'Education', 'Other'];
   const SIZES = [['1', '1–10'], ['2', '11–50'], ['3', '51–200'], ['4', '201–1000'], ['5', '1000+']];
   const SIZE_LABEL = Object.fromEntries(SIZES);
-  const PRESENCE = [['plenty', 'Plenty of sources'], ['few', 'One thin source'], ['none', 'Nothing found']];
-  const FAILURES = [['none', 'No failure'], ['research', 'Research agent times out'], ['task', 'Rep task fails to save']];
-  const DEFAULT_RULES = { industries: ['Logistics', 'Manufacturing', 'Software'], minSize: '3', threshold: 70, fail: 'none' };
+  const RULES = { industries: ['Logistics', 'Manufacturing', 'Software'], minSize: '3', threshold: 70 };
+  const SCENARIOS = [
+    { id: 'good', title: 'Good lead', sub: 'Asks for a demo', lead: 'lumen', fail: 'none' },
+    { id: 'unsure', title: 'Unsure lead', sub: 'Mixed signals', lead: 'quarry', fail: 'none' },
+    { id: 'nothing', title: 'Nothing found', sub: 'No web presence', lead: 'kestrel', fail: 'none' },
+    { id: 'breaks', title: 'Something breaks', sub: 'Task fails to save', lead: 'lumen', fail: 'task' },
+  ];
   const INTENT = ['demo', 'pricing', 'price', 'quote', 'trial', 'evaluate', 'evaluating', 'automate', 'automation', 'workflow', 'call', 'team'];
-  const LIMITS = { company: 40, contact: 24, message: 240 };
 
-  /* Fictional sample leads. Web addresses are built from the name under the reserved .example domain. */
+  /* Fictional leads. Web addresses are built from the name under the reserved .example domain. */
   const SAMPLES = [
     { id: 'lumen', title: 'Lumen Robotics: strong fit', company: 'Lumen Robotics', contact: 'Avery', industry: 'Manufacturing', size: '4', presence: 'plenty',
       message: 'We run three warehouses and want to automate order exceptions. Could we see a demo next week?' },
@@ -51,15 +52,6 @@
     return node;
   }
 
-  /* Strip control and bidirectional-override characters, collapse spaces, enforce the length limit. */
-  function clean(value, max) {
-    return String(value ?? '')
-      .replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, max);
-  }
-  const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
   const slugOf = (name) => name.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
     .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '') || 'unnamed-company';
   const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -128,7 +120,7 @@
     return { n, label: 'Log & alert (shared)', app: 'Sub-Zap', act: 'Call sub-Zap', role: 'log', status: alert ? 'alert' : 'done',
       note: 'The shared building block writes one audit row and, on failure, alerts the owners channel.',
       input: [['Workflow', 'Inbound Lead Qualifier'], ['Record', rec], ['Outcome', outcome]],
-      output: [['Audit row', 'Written'], ['Alert', alert ? 'Sent to the owners channel' : 'None: the run succeeded']],
+      output: [['Audit row', `${row.time} · ${rec} · ${outcome}`], ['Alert', alert ? 'Sent to the owners channel' : 'None: the run succeeded']],
       alert: alert ? { title: `Inbound Lead Qualifier failed on ${rec}`, text: alert, rec } : null, audit: row };
   }
 
@@ -301,7 +293,7 @@
     ['draft', 'main', 'rep'], ['rep', 'main', 'if3'], ['if3', 'true', 'log11'], ['if3', 'false', 'log12'], ['ew', 'main', 'ewlog']];
   const STICKIES = [
     { x: 20, y: 14, w: 340, h: 84, title: 'Research first, then judge', text: 'No sources means no verdict and no draft: the lead goes to a person.' },
-    { x: 744, y: 14, w: 250, h: 84, title: 'Your threshold decides', text: 'Set it below the canvas. Unsure or low-confidence verdicts go to the lead owner.' },
+    { x: 744, y: 14, w: 250, h: 84, title: 'Your threshold decides', text: 'Unsure verdicts, or confidence below 70, go to the lead owner instead of getting a draft.' },
     { x: 1174, y: 14, w: 300, h: 84, title: 'A person sends every reply', text: 'The run stops at the rep task. Nothing is sent by the workflow.' },
     { x: 296, y: 470, w: 340, h: 84, title: 'Shared error watcher', text: 'Catches errors no step handled, then logs and alerts the same way as handled failures.' },
   ];
@@ -403,10 +395,10 @@
     $('stage').style.height = Math.round(CH * ui.z) + 'px';
   }
   const fitZoom = () => applyZoom(Math.min(1, ($('canvas').clientWidth - 24) / CW));
-  function follow(id) {
+  function follow(id, instant) {
     const n = NODE[id], cv = $('canvas'), x = n.x * ui.z, w = nw(n) * ui.z;
     if (x < cv.scrollLeft + 20 || x + w > cv.scrollLeft + cv.clientWidth - 20) {
-      cv.scrollTo({ left: Math.max(0, x - cv.clientWidth / 3), behavior: reduceMotion ? 'auto' : 'smooth' });
+      cv.scrollTo({ left: Math.max(0, x - cv.clientWidth / 3), behavior: instant || reduceMotion ? 'auto' : 'smooth' });
     }
   }
   function enablePan() {
@@ -508,9 +500,8 @@
       b.addEventListener('click', () => {
         if (s.decided) return;
         s.decided = outcome;
-        s.decidedText = `Recorded: ${outcome}. In the template the person does this in HubSpot; the demo adds it to the audit trail.`;
+        s.decidedText = `Recorded: ${outcome}. In the template the person does this in HubSpot, and the decision is saved on the task.`;
         for (const x of row.querySelectorAll('button')) x.disabled = true;
-        addAudit(auditRow(current.rec, current.lead, outcome, s.decide.who, ''));
         result.textContent = s.decidedText;
         setState(s.node, 'success');
         const state = box.closest('.step').querySelector('.state');
@@ -543,82 +534,6 @@
     if (s) { select(s.node); follow(s.node); }
   }
 
-  /* ---------- audit trail (kept in memory for this tab only) ---------- */
-  const audit = [];
-  function addAudit(row) {
-    audit.unshift(row);
-    if (audit.length > 50) audit.length = 50;
-    const body = $('audit-rows');
-    body.replaceChildren();
-    for (const r of audit) {
-      body.append(el('tr', { cls: r.alert !== '—' ? 'arow' : '' }, [el('td', { text: r.time }), el('td', { text: r.lead }),
-        el('td', { text: r.outcome }), el('td', { text: r.by }), el('td', { text: r.alert })]));
-    }
-  }
-  function clearAudit() {
-    audit.length = 0;
-    $('audit-rows').replaceChildren(el('tr', { cls: 'empty' }, [el('td', { text: 'No runs yet.', attrs: { colspan: 5 } })]));
-  }
-
-  /* ---------- form ---------- */
-  function fillOptions(select, pairs) {
-    select.replaceChildren(...pairs.map(([v, t]) => el('option', { text: t, attrs: { value: v } })));
-  }
-  function loadSample(id) {
-    const s = SAMPLES.find((x) => x.id === id);
-    if (!s) return;
-    $('company').value = s.company; $('contact').value = s.contact; $('industry').value = s.industry;
-    $('size').value = s.size; $('presence').value = s.presence; $('message').value = s.message;
-    updateDerived();
-  }
-  function setRules(r) {
-    for (const box of document.querySelectorAll('input[name="icp"]')) box.checked = r.industries.includes(box.value);
-    $('minsize').value = r.minSize; $('threshold').value = String(r.threshold); $('fail').value = r.fail;
-    updateDerived();
-  }
-  function updateDerived() {
-    const name = clean($('company').value, LIMITS.company);
-    $('domain').textContent = name ? slugOf(name) + '.example' : '—';
-    $('msg-count').textContent = `${$('message').value.length}/${LIMITS.message}`;
-    const t = $('threshold').value;
-    $('th-out').textContent = t;
-    $('threshold').setAttribute('aria-valuetext', `${t} out of 100`);
-  }
-
-  function readForm() {
-    const errors = [];
-    const company = clean($('company').value, LIMITS.company);
-    if (!company) errors.push(['company', 'Give the company a name.']);
-    const industries = [...document.querySelectorAll('input[name="icp"]:checked')].map((b) => b.value).filter((v) => INDUSTRIES.includes(v));
-    if (!industries.length) errors.push(['icp-first', 'Pick at least one ideal-customer industry.']);
-    const lead = {
-      company, domain: slugOf(company) + '.example',
-      contact: clean($('contact').value, LIMITS.contact),
-      industry: pick($('industry').value, INDUSTRIES, 'Other'),
-      size: pick($('size').value, SIZES.map((s) => s[0]), '1'),
-      presence: pick($('presence').value, PRESENCE.map((s) => s[0]), 'none'),
-      message: clean($('message').value, LIMITS.message),
-    };
-    const th = Math.round(Number($('threshold').value) / 5) * 5;
-    const rules = {
-      industries,
-      minSize: pick($('minsize').value, SIZES.map((s) => s[0]), DEFAULT_RULES.minSize),
-      threshold: Number.isFinite(th) ? Math.max(50, Math.min(95, th)) : DEFAULT_RULES.threshold,
-      fail: pick($('fail').value, FAILURES.map((s) => s[0]), 'none'),
-    };
-    return { lead, rules, errors };
-  }
-
-  function showErrors(errors) {
-    for (const id of ['company', 'icp-first']) $(id).removeAttribute('aria-invalid');
-    const box = $('form-err');
-    if (!errors.length) { box.hidden = true; box.textContent = ''; return; }
-    for (const [id] of errors) $(id).setAttribute('aria-invalid', 'true');
-    box.textContent = errors.map((e) => e[1]).join(' ');
-    box.hidden = false;
-    $(errors[0][0]).focus();
-  }
-
   /* ---------- run: light up the canvas node by node ---------- */
   let current = null;
   let timer = 0;
@@ -635,21 +550,19 @@
     t.textContent = text;
     t.className = 'cv-toast' + (kind ? ' o-' + kind : '');
   }
-  function busy(on) { $('run').disabled = on; $('cv-run').disabled = on; }
 
-  function run() {
-    const { lead, rules, errors } = readForm();
-    showErrors(errors);
-    if (errors.length) return;
+  function run(sc, animate) {
     window.clearTimeout(timer);
-    const res = simulate(lead, rules);
+    const s0 = SAMPLES.find((x) => x.id === sc.lead);
+    const lead = { ...s0, domain: slugOf(s0.company) + '.example' };
+    const res = simulate(lead, { ...RULES, fail: sc.fail });
     annotate(res.steps);
     current = { rec: res.rec, lead, steps: res.steps };
+    for (const b of $('scenarios').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.s === sc.id ? 'true' : 'false');
+    $('lead-line').textContent = `${lead.company} · ${lead.industry} · ${SIZE_LABEL[lead.size]} employees · “${lead.message}”`;
     resetCanvas();
     $('outcome').hidden = true;
-    toast(`Running ${res.rec} for ${lead.company}…`);
-    const band = $('cv-band').getBoundingClientRect();
-    if (band.bottom < 80 || band.top > window.innerHeight * 0.5) $('cv-band').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    toast(`Running ${res.rec}…`);
 
     /* each step lights its node; the connection it arrived on shows its item count */
     const plan = [];
@@ -673,22 +586,14 @@
       const out = $('outcome');
       out.className = 'outcome o-' + res.outcome.kind;
       out.replaceChildren(el('p', { cls: 'otitle', text: res.outcome.title }), el('p', { text: res.outcome.text }));
-      if (res.outcome.kind === 'error') {
-        const again = el('button', { cls: 'btn ghost', text: 'Run again without the failure', attrs: { type: 'button' } });
-        again.addEventListener('click', () => { $('fail').value = 'none'; run(); });
-        out.append(again);
-      }
       out.hidden = false;
-      for (const s of res.steps) if (s.audit) addAudit(s.audit);
       toast(`${res.rec}: ${res.outcome.title}`, res.outcome.kind);
       const focusStep = res.steps.find((s) => s.status === 'waiting') || [...res.steps].reverse().find((s) => s.alert) ||
         res.steps.find((s) => s.node === 'flag') || res.steps[res.steps.length - 1];
       select(focusStep.node);
-      follow(focusStep.node);
-      busy(false);
+      follow(focusStep.node, true); // instant: the result node must end in view even if smooth scrolling is cut short
     };
-    if (reduceMotion) { for (const p of plan) light(p, true); finish(); return; }
-    busy(true);
+    if (!animate || reduceMotion) { for (const p of plan) light(p, true); finish(); return; }
     let i = 0;
     const tick = () => {
       if (i >= plan.length) { finish(); return; }
@@ -702,19 +607,13 @@
 
   /* ---------- wire up ---------- */
   function init() {
-    fillOptions($('sample'), [...SAMPLES.map((s) => [s.id, s.title]), ['custom', 'Custom (your edits)']]);
-    fillOptions($('industry'), INDUSTRIES.map((x) => [x, x]));
-    fillOptions($('size'), SIZES);
-    fillOptions($('minsize'), SIZES);
-    fillOptions($('presence'), PRESENCE);
-    fillOptions($('fail'), FAILURES);
-    const icp = $('icp');
-    INDUSTRIES.filter((x) => x !== 'Other').forEach((x, k) => {
-      const id = k ? 'icp-' + x.toLowerCase() : 'icp-first';
-      icp.append(el('label', { cls: 'check', attrs: { for: id } }, [el('input', { attrs: { type: 'checkbox', name: 'icp', value: x, id } }), document.createTextNode(x)]));
-    });
-    for (const [id, max] of Object.entries(LIMITS)) $(id).setAttribute('maxlength', String(max));
-
+    const bar = $('scenarios');
+    for (const sc of SCENARIOS) {
+      const b = el('button', { cls: 'scn', attrs: { type: 'button', 'data-s': sc.id, 'aria-pressed': 'false' } }, [
+        el('span', { cls: 'scn-t', text: sc.title }), el('span', { cls: 'scn-s', text: sc.sub })]);
+      b.addEventListener('click', () => run(sc, true));
+      bar.append(b);
+    }
     buildCanvas();
     fitZoom();
     enablePan();
@@ -725,27 +624,11 @@
       const d = Number(b.dataset.z);
       if (d) { ui.manualZoom = true; applyZoom(ui.z + d * 0.1); } else { ui.manualZoom = false; fitZoom(); }
     });
-    $('cv-run').prepend(icon('play'));
-    $('cv-run').addEventListener('click', () => $('cfg').requestSubmit());
     $('ndv-prev').addEventListener('click', () => stepBy(-1));
     $('ndv-next').addEventListener('click', () => stepBy(1));
-
-    $('sample').addEventListener('change', (e) => loadSample(e.target.value));
-    for (const id of ['company', 'contact', 'industry', 'size', 'presence', 'message']) {
-      $(id).addEventListener('input', () => { $('sample').value = 'custom'; updateDerived(); });
-    }
-    $('threshold').addEventListener('input', updateDerived);
-    $('cfg').addEventListener('submit', (e) => { e.preventDefault(); run(); });
-    $('reset').addEventListener('click', () => {
-      $('sample').value = SAMPLES[0].id; loadSample(SAMPLES[0].id); setRules(DEFAULT_RULES); showErrors([]);
-    });
-    $('clear-audit').addEventListener('click', clearAudit);
-
-    $('sample').value = SAMPLES[0].id;
-    loadSample(SAMPLES[0].id);
-    setRules(DEFAULT_RULES);
-    select('t');
-    ui.nodes.t.setAttribute('aria-pressed', 'false'); // details show the trigger, but nothing is selected until the visitor clicks
+    run(SCENARIOS[0], false); // the page opens on a finished run, so there is something to read without clicking
+    for (const b of Object.values(ui.nodes)) b.setAttribute('aria-pressed', 'false');
+    $('canvas').scrollLeft = 0;
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
