@@ -1,0 +1,812 @@
+{
+ "slug": "self-learning-it-helpdesk",
+ "name": "Self-Learning IT Helpdesk",
+ "dept": "IT",
+ "tagline": "Employees get instant IT answers, and solved tickets become articles the chatbot learns from",
+ "lede": "For IT teams that want employees to help themselves without letting the knowledge base go stale. A chatbot answers from Confluence, hands unsolved chats to Jira Service Management as complete requests, and turns well-documented solved tickets into articles a person approves.",
+ "case": {
+  "problem": "Employees wait on IT for answers that are already written down somewhere, and the best fixes stay buried in closed tickets nobody reads again.",
+  "steps": [
+   "A chatbot answers employee questions from the Confluence knowledge base",
+   "When it cannot help, AI turns the chat into a ready-to-work service request",
+   "Well-documented solved tickets become draft articles that IT approves in Slack before publishing"
+  ],
+  "time": "Repeat questions stop reaching IT, because each approved article answers the next person who asks.",
+  "mistakes": "Requests arrive with type and details filled in from the chat, so nothing is retyped or sent to the wrong queue.",
+  "calm": "Nothing publishes without a person's approval, and failed steps raise an alert instead of disappearing quietly."
+ },
+ "stations": [
+  {
+   "name": "Knowledge base",
+   "sub": "Confluence",
+   "kind": "sys"
+  },
+  {
+   "name": "IT chatbot",
+   "sub": "Zapier Chatbots",
+   "kind": "ai",
+   "edge": "native sync"
+  },
+  {
+   "name": "Chat to request",
+   "sub": "AI + Jira Service Mgmt",
+   "kind": "ai",
+   "edge": "asks for help"
+  },
+  {
+   "name": "Ticket resolved",
+   "sub": "Jira",
+   "kind": "sys",
+   "edge": "IT solves it"
+  },
+  {
+   "name": "Documentation check",
+   "sub": "AI by Zapier",
+   "kind": "ai",
+   "edge": "resolution notes"
+  },
+  {
+   "name": "Approve article",
+   "sub": "Slack",
+   "kind": "human",
+   "edge": "well documented"
+  },
+  {
+   "name": "Publish article",
+   "sub": "Confluence",
+   "kind": "sys",
+   "edge": "approved",
+   "loop": "synced back to the chatbot",
+   "loopTo": 1
+  }
+ ],
+ "decisions": [
+  [
+   "Answers grounded in reviewed articles",
+   "The chatbot reads Confluence through Zapier's native connection, so answers come from reviewed articles and there are no sync jobs to build or maintain."
+  ],
+  [
+   "Hand-offs IT can act on",
+   "AI reads the whole conversation and fills in the summary, description and request type, so the request lands in the right queue and the employee gets the link in Slack."
+  ],
+  [
+   "Score before you publish",
+   "AI rates how well a resolved ticket documents its fix. Strong tickets become drafts; weak ones send the assignee specific tips instead of producing a thin article."
+  ],
+  [
+   "People approve every article",
+   "A reviewer sees the draft, its score and any similar existing article in Slack. Nothing reaches the knowledge base, or the chatbot, without that approval."
+  ]
+ ],
+ "highlights": [
+  [
+   "AI output checked before use",
+   "Scores out of range or unknown categories go to a person, so no ticket silently drops out."
+  ],
+  [
+   "Fallback route for unknown types",
+   "A chat the AI cannot classify still becomes a triage request, so no employee request is lost."
+  ],
+  [
+   "Failure paths on key writes",
+   "If creating a request or publishing an article fails, IT gets an alert with the details to finish by hand."
+  ],
+  [
+   "Duplicate check before approval",
+   "The approver sees the closest existing article, so the knowledge base does not fill with near-copies."
+  ],
+  [
+   "Audit record for every decision",
+   "Each approval, decline and coaching note is logged, giving an audit trail and a documentation-quality trend."
+  ],
+  [
+   "Catch-all error watcher",
+   "The shared error watcher raises the same alert for unexpected errors as for handled failures."
+  ]
+ ],
+ "zaps": [
+  {
+   "name": "Chat to request",
+   "tree": {
+    "kind": "step",
+    "app": "Zapier Chatbots",
+    "action": "button_click",
+    "label": "Employee asks for a person",
+    "note": "The employee presses the chatbot's hand-off button when the answers did not solve the problem.",
+    "children": [
+     {
+      "kind": "step",
+      "app": "AI by Zapier",
+      "action": "get_completion",
+      "label": "AI: write request from chat",
+      "note": "Structured output from the full conversation: a short summary, a clear description and a request type from a fixed list.",
+      "ai": true,
+      "children": [
+       {
+        "kind": "step",
+        "app": "Jira",
+        "action": "user",
+        "label": "Look up the requester",
+        "children": [
+         {
+          "kind": "branch",
+          "app": "Paths",
+          "action": "branch",
+          "label": "Which request type?",
+          "children": [
+           {
+            "kind": "path",
+            "app": "Paths",
+            "action": "filter",
+            "label": "Access request",
+            "similar": "+1 similar: general IT help",
+            "children": [
+             {
+              "kind": "step",
+              "app": "Jira Service Mgmt",
+              "action": "request",
+              "label": "Open the service request",
+              "note": "Creates the request in the matching queue using the fields the AI wrote.",
+              "children": [
+               {
+                "kind": "branch",
+                "app": "Paths",
+                "action": "branch",
+                "label": "Succeeded?",
+                "children": [
+                 {
+                  "kind": "path",
+                  "app": "Paths",
+                  "action": "filter",
+                  "label": "Yes",
+                  "children": [
+                   {
+                    "kind": "step",
+                    "app": "Jira",
+                    "action": "update_issue",
+                    "label": "Attach requester and details",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Slack",
+                      "action": "user_by_email",
+                      "label": "Find the employee in Slack",
+                      "children": [
+                       {
+                        "kind": "step",
+                        "app": "Slack",
+                        "action": "direct_message",
+                        "label": "Send the request link",
+                        "note": "Tells the employee their request is open and where to follow it."
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 },
+                 {
+                  "kind": "path",
+                  "app": "Paths",
+                  "action": "filter",
+                  "label": "Failed",
+                  "children": [
+                   {
+                    "kind": "step",
+                    "app": "Sub-Zap",
+                    "action": "call_subzap",
+                    "label": "Log & alert (shared)",
+                    "note": "Sends IT the drafted fields and the employee's email, so someone opens the request by hand."
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "kind": "path",
+            "app": "Paths",
+            "action": "filter",
+            "label": "No matching type",
+            "note": "Catches any request type outside the list, so the chat never ends without a request.",
+            "children": [
+             {
+              "kind": "step",
+              "app": "Jira Service Mgmt",
+              "action": "request",
+              "label": "Open a triage request",
+              "note": "Files the request for triage, where IT picks the right type.",
+              "children": [
+               {
+                "kind": "stub",
+                "label": "Same steps as above"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "Solved ticket to article",
+   "tree": {
+    "kind": "step",
+    "app": "Jira",
+    "action": "issue_updated",
+    "label": "Ticket marked resolved",
+    "children": [
+     {
+      "kind": "filter",
+      "app": "Filter",
+      "action": "filter",
+      "label": "Only resolved, no article yet",
+      "note": "Status is Resolved and no article link is stored, so later edits never refire it.",
+      "children": [
+       {
+        "kind": "step",
+        "app": "AI by Zapier",
+        "action": "get_completion",
+        "label": "AI: rate fix and draft",
+        "note": "Structured output: a documentation score from 1 to 10, a category from a fixed list, coaching tips and a draft article.",
+        "ai": true,
+        "children": [
+         {
+          "kind": "branch",
+          "app": "Paths",
+          "action": "branch",
+          "label": "Valid output?",
+          "children": [
+           {
+            "kind": "path",
+            "app": "Paths",
+            "action": "filter",
+            "label": "Valid",
+            "note": "The score is a number in range, the category is on the list and the draft contains steps.",
+            "children": [
+             {
+              "kind": "branch",
+              "app": "Paths",
+              "action": "branch",
+              "label": "Well documented?",
+              "children": [
+               {
+                "kind": "path",
+                "app": "Paths",
+                "action": "filter",
+                "label": "Score 6 or more",
+                "children": [
+                 {
+                  "kind": "step",
+                  "app": "Confluence",
+                  "action": "pageSearch",
+                  "label": "Look for a similar article",
+                  "note": "Searches the knowledge base by the draft's title and tags and keeps the closest match.",
+                  "children": [
+                   {
+                    "kind": "step",
+                    "app": "Slack",
+                    "action": "request_approval",
+                    "label": "Reviewer approves the draft",
+                    "note": "Shows the draft, its score and the closest existing article, so duplicates can be declined.",
+                    "human": true,
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Sub-Zap",
+                      "action": "call_subzap",
+                      "label": "Log & alert (shared)",
+                      "note": "Records the ticket, score and decision, approved or declined, for the audit trail and quality trend.",
+                      "children": [
+                       {
+                        "kind": "filter",
+                        "app": "Filter",
+                        "action": "filter",
+                        "label": "Continue only if approved",
+                        "note": "Declined drafts stop here once their decision is logged.",
+                        "children": [
+                         {
+                          "kind": "step",
+                          "app": "Confluence",
+                          "action": "pageCreate",
+                          "label": "Publish the article",
+                          "children": [
+                           {
+                            "kind": "branch",
+                            "app": "Paths",
+                            "action": "branch",
+                            "label": "Succeeded?",
+                            "children": [
+                             {
+                              "kind": "path",
+                              "app": "Paths",
+                              "action": "filter",
+                              "label": "Yes",
+                              "children": [
+                               {
+                                "kind": "step",
+                                "app": "Slack",
+                                "action": "channel_message",
+                                "label": "Share the new article",
+                                "note": "Lets the IT team know what was added to the knowledge base."
+                               }
+                              ]
+                             },
+                             {
+                              "kind": "path",
+                              "app": "Paths",
+                              "action": "filter",
+                              "label": "Failed",
+                              "children": [
+                               {
+                                "kind": "step",
+                                "app": "Sub-Zap",
+                                "action": "call_subzap",
+                                "label": "Log & alert (shared)",
+                                "note": "Warns IT that an approved article did not publish and includes the draft."
+                               }
+                              ]
+                             }
+                            ]
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "kind": "path",
+                "app": "Paths",
+                "action": "filter",
+                "label": "Score below 6",
+                "children": [
+                 {
+                  "kind": "step",
+                  "app": "Slack",
+                  "action": "user_by_email",
+                  "label": "Find the assignee in Slack",
+                  "note": "Matches by email first and falls back to display name.",
+                  "children": [
+                   {
+                    "kind": "step",
+                    "app": "Slack",
+                    "action": "direct_message",
+                    "label": "Send documentation tips",
+                    "note": "Shares the score and concrete suggestions for writing up the next fix.",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Sub-Zap",
+                      "action": "call_subzap",
+                      "label": "Log & alert (shared)",
+                      "note": "Records the ticket and score as coached, so weak write-ups count in the quality trend."
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "kind": "path",
+            "app": "Paths",
+            "action": "filter",
+            "label": "Invalid or unsure",
+            "children": [
+             {
+              "kind": "step",
+              "app": "Sub-Zap",
+              "action": "call_subzap",
+              "label": "Log & alert (shared)",
+              "note": "Flags the ticket for a person on the IT team to review by hand.",
+              "human": true
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "addons": {
+  "headline": "Add-ons that help the chatbot learn where it falls short: spotting knowledge gaps and outages in escalated chats, fixing weak articles and reporting whether the loop works.",
+  "ideas": [
+   {
+    "title": "Weekly knowledge gap radar",
+    "trend": "AI finds knowledge gaps from escalated chats",
+    "what": "Tags why each escalated chat failed, then clusters the topics weekly and drafts starter articles for the biggest gaps, approved in Slack.",
+    "value": "The knowledge base grows where employees actually get stuck, not only where tickets happen to be well written up.",
+    "effort": "M"
+   },
+   {
+    "title": "Outage spike alert and notice",
+    "trend": "Proactive incident detection from service desk signals",
+    "what": "Counts same-topic requests in a rolling window; above a threshold, IT confirms, one incident links them and a known-issue page informs the chatbot.",
+    "value": "IT spots outages from the first few chats, and the chatbot warns employees instead of collecting duplicate requests.",
+    "effort": "M"
+   },
+   {
+    "title": "Fix articles that still fail",
+    "trend": "Signal-based content freshness instead of calendar reviews",
+    "what": "When chats keep escalating despite an existing article, AI drafts an edit from those chats and the article owner approves it in Slack.",
+    "value": "Unclear or outdated articles get fixed when they let employees down, keeping the chatbot's answers trustworthy.",
+    "effort": "M"
+   },
+   {
+    "title": "Weekly service report for leads",
+    "trend": "ROI tracking for AI self-service",
+    "what": "Code tallies escalations by topic, articles published and topics that dropped after an article went live, posted weekly to IT leads.",
+    "value": "Shows leaders whether the knowledge loop reduces repeat requests, using the workflow's own logs.",
+    "effort": "S"
+   },
+   {
+    "title": "Employee confirms the fix first",
+    "trend": "Human feedback gating AI-generated knowledge",
+    "what": "On resolution, the employee confirms in Slack that the fix worked; a no reopens the ticket, and only confirmed fixes become articles.",
+    "value": "Fewer wrong articles reach the chatbot, and unresolved issues reopen instead of quietly closing.",
+    "effort": "S"
+   }
+  ],
+  "sources": [
+   [
+    "KCS automation in the age of AI",
+    "https://www.serviceinnovation.org/kcs-automation-in-the-age-of-ai/"
+   ],
+   [
+    "How to find and fix knowledge gaps in your IT virtual agent",
+    "https://blog.invgate.com/how-to-find-and-fix-knowledge-gaps-in-your-it-virtual-agent"
+   ],
+   [
+    "Are your Valid to timeframes decreasing due to AI?",
+    "https://www.servicenow.com/community/knowledge-management-forum/are-your-valid-to-timeframes-decreasing-due-to-ai/m-p/3511101"
+   ],
+   [
+    "Knowledge drift: what it is and how to detect it automatically",
+    "https://slite.com/de/learn/knowledge-drift"
+   ],
+   [
+    "AI for IT operations",
+    "https://www.atlassian.com/collections/service/guides/ai-it-operations"
+   ],
+   [
+    "Create triage tickets from chatbot messages for IT",
+    "https://zapier.com/automations/it/it-service-management/it-ticketing/create-triage-tickets-from-chatbot-messages-for-it"
+   ]
+  ],
+  "zaps": [
+   {
+    "name": "Chat to request",
+    "tree": {
+     "kind": "step",
+     "app": "Zapier Chatbots",
+     "action": "button_click",
+     "label": "Employee asks for a person",
+     "children": [
+      {
+       "kind": "step",
+       "app": "AI by Zapier",
+       "action": "get_completion",
+       "label": "AI: write request from chat",
+       "ai": true,
+       "children": [
+        {
+         "kind": "step",
+         "app": "AI by Zapier",
+         "action": "get_completion",
+         "label": "AI: tag topic and gap",
+         "note": "Structured output: a short topic and why the chatbot could not help: no article, unclear article or needs IT action.",
+         "ai": true,
+         "new": true,
+         "children": [
+          {
+           "kind": "stub",
+           "label": "Same steps as the core workflow",
+           "note": "Look up the requester, route by type, open the request with failure alerts and send the employee the link.",
+           "children": [
+            {
+             "kind": "step",
+             "app": "Zapier Tables",
+             "action": "create_record",
+             "label": "Log topic, gap and request",
+             "note": "One row per escalated chat with request key, topic, gap reason and time. Feeds the outage check and gap radar.",
+             "new": true,
+             "children": [
+              {
+               "kind": "step",
+               "app": "Zapier Tables",
+               "action": "find_records",
+               "label": "Find recent same-topic chats",
+               "note": "Looks back over a short window you configure, so a cluster of similar reports shows up early.",
+               "new": true,
+               "children": [
+                {
+                 "kind": "branch",
+                 "app": "Paths",
+                 "action": "branch",
+                 "label": "Looks like an outage?",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "path",
+                   "app": "Paths",
+                   "action": "filter",
+                   "label": "At or above threshold",
+                   "note": "IT sets a threshold per topic in the table, so noisy topics do not page anyone.",
+                   "new": true,
+                   "children": [
+                    {
+                     "kind": "step",
+                     "app": "Slack",
+                     "action": "request_approval",
+                     "label": "On-call confirms the outage",
+                     "note": "Shows the matching requests and topic; a decline stops here, so no notice goes out on a false alarm.",
+                     "human": true,
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "step",
+                       "app": "Jira Service Mgmt",
+                       "action": "request",
+                       "label": "Open one linked incident",
+                       "note": "Creates an incident and links every matching request to it, so IT works one issue instead of many.",
+                       "new": true,
+                       "children": [
+                        {
+                         "kind": "step",
+                         "app": "Confluence",
+                         "action": "pageUpdate",
+                         "label": "Post a known-issue notice",
+                         "note": "Updates a known-issues page the chatbot reads, so it warns the next employees who ask.",
+                         "new": true
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "kind": "path",
+                   "app": "Paths",
+                   "action": "filter",
+                   "label": "Below threshold",
+                   "note": "Nothing more happens; the row still counts toward the weekly gap radar.",
+                   "new": true
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "Weekly knowledge insights",
+    "tree": {
+     "kind": "step",
+     "app": "Schedule",
+     "action": "everyWeek",
+     "label": "Once a week",
+     "note": "Starts a review of the past week's escalated chats and article decisions.",
+     "new": true,
+     "children": [
+      {
+       "kind": "step",
+       "app": "Zapier Tables",
+       "action": "find_records",
+       "label": "Pull the past week's rows",
+       "note": "Reads the chat-topic log and the shared audit table: escalations, gap reasons and article outcomes.",
+       "new": true,
+       "children": [
+        {
+         "kind": "step",
+         "app": "Code",
+         "action": "run",
+         "label": "Code: tally weekly service metrics",
+         "note": "Counts escalations by topic and gap reason, articles published, and topics that dropped after an article went live.",
+         "new": true,
+         "children": [
+          {
+           "kind": "step",
+           "app": "Slack",
+           "action": "channel_message",
+           "label": "Post report to IT leads",
+           "note": "Plain counts and week-on-week trend with a link to the table, so leads see whether the loop works.",
+           "new": true,
+           "children": [
+            {
+             "kind": "step",
+             "app": "AI by Zapier",
+             "action": "get_completion",
+             "label": "AI: group gap topics",
+             "note": "Structured output: clusters similar topics, ranks them by escalations and quotes typical employee questions for each.",
+             "ai": true,
+             "new": true,
+             "children": [
+              {
+               "kind": "branch",
+               "app": "Paths",
+               "action": "branch",
+               "label": "Valid output?",
+               "new": true,
+               "children": [
+                {
+                 "kind": "path",
+                 "app": "Paths",
+                 "action": "filter",
+                 "label": "Valid",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "step",
+                   "app": "Looping",
+                   "action": "loop_values_line_items",
+                   "label": "For each top topic",
+                   "note": "Runs the steps below for the highest-ranked clusters only.",
+                   "new": true,
+                   "children": [
+                    {
+                     "kind": "step",
+                     "app": "Confluence",
+                     "action": "pageSearch",
+                     "label": "Search for a covering article",
+                     "note": "Checks whether the knowledge base already has an article on the cluster.",
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "branch",
+                       "app": "Paths",
+                       "action": "branch",
+                       "label": "Article exists?",
+                       "new": true,
+                       "children": [
+                        {
+                         "kind": "path",
+                         "app": "Paths",
+                         "action": "filter",
+                         "label": "No article",
+                         "new": true,
+                         "children": [
+                          {
+                           "kind": "step",
+                           "app": "AI by Zapier",
+                           "action": "get_completion",
+                           "label": "AI: draft a starter article",
+                           "note": "Writes a draft from employees' questions and any resolved tickets on the topic, marking steps IT must verify.",
+                           "ai": true,
+                           "new": true,
+                           "children": [
+                            {
+                             "kind": "stub",
+                             "label": "Same steps as the core workflow",
+                             "note": "Similar-article check, Slack approval, publish in Confluence and log, as in the solved ticket workflow."
+                            }
+                           ]
+                          }
+                         ]
+                        },
+                        {
+                         "kind": "path",
+                         "app": "Paths",
+                         "action": "filter",
+                         "label": "Exists but still escalating",
+                         "similar": "+1 similar: past its review date",
+                         "new": true,
+                         "children": [
+                          {
+                           "kind": "step",
+                           "app": "AI by Zapier",
+                           "action": "get_completion",
+                           "label": "AI: propose an article fix",
+                           "note": "Compares the article with the questions it failed to answer and suggests a marked-up edit.",
+                           "ai": true,
+                           "new": true,
+                           "children": [
+                            {
+                             "kind": "step",
+                             "app": "Slack",
+                             "action": "request_approval",
+                             "label": "Article owner approves edit",
+                             "note": "Shows the current text, the proposed change and the chats behind it; declined edits are logged.",
+                             "human": true,
+                             "new": true,
+                             "children": [
+                              {
+                               "kind": "step",
+                               "app": "Confluence",
+                               "action": "pageUpdate",
+                               "label": "Update the article",
+                               "note": "The chatbot picks up the change through its native Confluence sync.",
+                               "new": true,
+                               "children": [
+                                {
+                                 "kind": "step",
+                                 "app": "Sub-Zap",
+                                 "action": "call_subzap",
+                                 "label": "Log & alert (shared)",
+                                 "note": "Records the topic, article and outcome, and alerts IT if the update failed.",
+                                 "new": true
+                                }
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "kind": "path",
+                 "app": "Paths",
+                 "action": "filter",
+                 "label": "Invalid or unsure",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "step",
+                   "app": "Sub-Zap",
+                   "action": "call_subzap",
+                   "label": "Log & alert (shared)",
+                   "note": "Flags the week's grouping for a person to review instead of drafting from bad clusters.",
+                   "human": true,
+                   "new": true
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
