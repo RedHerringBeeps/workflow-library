@@ -7,6 +7,7 @@ a new template or add-on is a minor release, wording and diagram fixes are patch
 
 ### Added
 - An interactive demo of the Inbound Lead Qualifier: run the workflow on made-up leads in the browser and see each step's input and output, the routing decision, the human checkpoints, the error alert and the audit trail. The AI steps are simulated with fixed rules; nothing is sent, stored or fetched.
+- The demo draws the workflow as a left-to-right canvas: nodes light up in run order with item counts on connections, success, error and waiting states, labelled true/false outputs, agent sub-nodes and sticky notes. Click a node for its input and output.
 - An optional `demo` field in `template.json`, checked by the validator and linked from the template page, the library card and the README.
 
 ## [1.1.0] - 2026-12-06

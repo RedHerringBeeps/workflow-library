@@ -228,10 +228,205 @@
     return { rec, steps, outcome: { kind: 'rep', title: 'Draft waiting for the rep', text: `A ${j.verdict === 'fit' ? 'next-steps' : 'polite decline'} draft is ready. It goes nowhere until the rep approves it.` } };
   }
 
-  /* ---------- rendering (DOM nodes and textContent only) ---------- */
-  const APP = { 'HubSpot': ['HS', 'b-hs'], 'Zapier Agents': ['AG', 'b-ag'], 'Sub-Zap': ['SZ', 'b-sz'], 'Zapier Manager': ['ZM', 'b-zm'], 'Paths': ['PA', 'b-pa'] };
+  /* ---------- the canvas: nodes, connections and sticky notes ----------
+   * Layout follows common workflow-canvas conventions: left to right, square nodes with the
+   * label and operation below, inputs on the left and outputs on the right, labelled true/false
+   * outputs on decisions, agents with their sub-nodes underneath, sticky notes for comments.
+   * Icon shapes follow Lucide (ISC License, Copyright (c) Lucide Contributors).
+   */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const ICONS = {
+    inbox: [['polyline', { points: '22 12 16 12 14 15 10 15 8 12 2 12' }], ['path', { d: 'M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z' }]],
+    bot: [['path', { d: 'M12 8V4H8' }], ['rect', { width: 16, height: 12, x: 4, y: 8, rx: 2 }], ['path', { d: 'M2 14h2M20 14h2M15 13v2M9 13v2' }]],
+    split: [['path', { d: 'M16 3h5v5M8 3H3v5' }], ['path', { d: 'M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3' }], ['path', { d: 'm15 9 6-6' }]],
+    flag: [['path', { d: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z' }], ['path', { d: 'M4 22v-7' }]],
+    log: [['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z' }], ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4' }], ['path', { d: 'M16 13H8M16 17H8M10 9H8' }]],
+    database: [['ellipse', { cx: 12, cy: 5, rx: 9, ry: 3 }], ['path', { d: 'M3 5v14a9 3 0 0 0 18 0V5' }], ['path', { d: 'M3 12a9 3 0 0 0 18 0' }]],
+    user: [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['circle', { cx: 9, cy: 7, r: 4 }], ['polyline', { points: '16 11 18 13 22 9' }]],
+    alert: [['path', { d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' }], ['path', { d: 'M12 9v4M12 17h.01' }]],
+    cpu: [['rect', { width: 16, height: 16, x: 4, y: 4, rx: 2 }], ['rect', { width: 6, height: 6, x: 9, y: 9, rx: 1 }], ['path', { d: 'M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2' }]],
+    search: [['circle', { cx: 11, cy: 11, r: 8 }], ['path', { d: 'm21 21-4.3-4.3' }]],
+    check: [['path', { d: 'M20 6 9 17l-5-5' }]],
+    clock: [['circle', { cx: 12, cy: 12, r: 10 }], ['polyline', { points: '12 6 12 12 16 14' }]],
+    zap: [['polygon', { points: '13 2 3 14 12 14 11 22 21 10 12 10 13 2' }]],
+    play: [['polygon', { points: '6 3 20 12 6 21 6 3' }]],
+  };
+  function icon(name, cls) {
+    const svg = document.createElementNS(SVGNS, 'svg');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(k, String(v));
+    if (cls) svg.setAttribute('class', cls);
+    for (const [tag, attrs] of ICONS[name] || []) {
+      const p = document.createElementNS(SVGNS, tag);
+      for (const [k, v] of Object.entries(attrs)) p.setAttribute(k, String(v));
+      svg.append(p);
+    }
+    return svg;
+  }
+  function svgEl(tag, attrs, text) {
+    const n = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  const CW = 1600, CH = 600, NW = 64, AW = 168, SW = 48;
+  const Y = 132, SUBY = 240, LOW = 352, ERR = 480;
+  const LOG_NOTE = 'The shared building block writes one audit row and, on failure, alerts the owners channel.';
+  const NODES = [
+    { id: 't', kind: 'trigger', x: 40, y: Y, icon: 'inbox', label: 'New inbound lead', sub: 'HubSpot: new lead', tl: 'New inbound lead arrives', n: 1, app: 'HubSpot', act: 'New lead', note: 'Fires when a new lead is created in HubSpot, for example from a website form.' },
+    { id: 'ra', kind: 'agent', tone: 'ai', x: 160, y: Y, icon: 'bot', label: 'Look up the company', sub: 'Agent: web research', tl: 'Agent: look up the company', n: 2, app: 'Zapier Agents', act: 'Agent step', note: 'Searches the web for what the company does and its size. Returns summary, size, sources and found yes or no.' },
+    { id: 'ra_m', kind: 'sub', tone: 'ai', parent: 'ra', x: 172, y: SUBY, icon: 'cpu', label: 'Model', sub: 'Simulated', note: 'Stands in for the language model. Fixed scoring rules, so the same input always gives the same result. No AI call is made.' },
+    { id: 'ra_t', kind: 'sub', tone: 'ai', parent: 'ra', x: 268, y: SUBY, icon: 'search', label: 'Web search', sub: 'Simulated', note: 'Stands in for the web search tool. It returns made-up sources under the reserved .example domain; nothing is fetched.' },
+    { id: 'if1', kind: 'if', x: 400, y: Y, icon: 'split', label: 'Any research found?', sub: 'If', tl: 'Any research found?', note: 'True when the research agent found sources. False stops the lead here: no verdict, no draft.' },
+    { id: 'flag', kind: 'node', x: 520, y: LOW, icon: 'flag', label: 'Flag for manual research', sub: 'HubSpot: update lead', tl: 'Flag lead for manual research', n: 3, app: 'HubSpot', act: 'Update record', note: 'Marks the lead for a person to research. No verdict or draft is produced.' },
+    { id: 'log4', kind: 'node', x: 640, y: LOW, icon: 'log', label: 'Log & alert', sub: 'Shared workflow', tl: 'Log & alert (shared)', n: 4, app: 'Sub-Zap', act: 'Call sub-Zap', note: LOG_NOTE },
+    { id: 'fit', kind: 'agent', tone: 'ai', x: 520, y: Y, icon: 'bot', label: 'Score fit against profile', sub: 'Agent: fit verdict', tl: 'Agent: score fit against profile', n: 5, app: 'Zapier Agents', act: 'Agent step', note: 'Reads only the research summary and your ideal customer profile. Returns verdict, confidence 0 to 100 and reasoning.' },
+    { id: 'fit_m', kind: 'sub', tone: 'ai', parent: 'fit', x: 580, y: SUBY, icon: 'cpu', label: 'Model', sub: 'Simulated', note: 'Stands in for the language model with fixed scoring rules you can read in the node details.' },
+    { id: 'save', kind: 'node', x: 760, y: Y, icon: 'database', label: 'Save findings on the lead', sub: 'HubSpot: update lead', tl: 'Save findings on the lead', n: 6, app: 'HubSpot', act: 'Update record', note: 'Stores summary, sources, verdict, confidence and reasoning on the lead before any draft, as the audit trail.' },
+    { id: 'if2', kind: 'if', x: 880, y: Y, icon: 'split', label: 'Is the verdict clear?', sub: 'If: your threshold', tl: 'Is the verdict clear?', note: 'True for fit or not a fit with confidence at or above your threshold. False for unsure or low confidence.' },
+    { id: 'owner', kind: 'node', tone: 'hu', x: 1000, y: LOW, icon: 'user', label: 'Owner decides on lead', sub: 'Task: waits for a person', tl: 'Owner task: decide on lead', n: 7, app: 'HubSpot', act: 'Create record', note: 'Creates a task for the lead owner linking the saved findings. The owner sets the verdict and writes the reply.' },
+    { id: 'log8', kind: 'node', x: 1120, y: LOW, icon: 'log', label: 'Log & alert', sub: 'Shared workflow', tl: 'Log & alert (shared)', n: 8, app: 'Sub-Zap', act: 'Call sub-Zap', note: LOG_NOTE },
+    { id: 'draft', kind: 'agent', tone: 'ai', x: 1000, y: Y, icon: 'bot', label: 'Write reply draft', sub: 'Agent: drafts only', tl: 'Agent: write reply draft', n: 9, app: 'Zapier Agents', act: 'Agent step', note: 'Fit: proposes next steps toward a call. Not a fit: a polite, helpful note. Returns subject and body and never sends.' },
+    { id: 'draft_m', kind: 'sub', tone: 'ai', parent: 'draft', x: 1060, y: SUBY, icon: 'cpu', label: 'Model', sub: 'Simulated', note: 'Stands in for the language model with a fixed reply text that only fills in the names.' },
+    { id: 'rep', kind: 'node', tone: 'hu', x: 1240, y: Y, icon: 'user', label: 'Rep approves the draft', sub: 'Task: waits for a person', tl: 'Rep task with draft reply', n: 10, app: 'HubSpot', act: 'Create record', note: "Assigns the draft to the lead's rep as a task. The rep edits, approves and sends it from HubSpot." },
+    { id: 'if3', kind: 'if', x: 1360, y: Y, icon: 'split', label: 'Task saved?', sub: 'If', tl: 'Succeeded?', note: 'True when the rep task was saved. False alerts the owners instead of leaving the lead waiting silently.' },
+    { id: 'log11', kind: 'node', x: 1480, y: Y, icon: 'log', label: 'Log & alert', sub: 'Shared workflow', tl: 'Log & alert (shared)', n: 11, app: 'Sub-Zap', act: 'Call sub-Zap', note: LOG_NOTE },
+    { id: 'log12', kind: 'node', x: 1480, y: LOW, icon: 'log', label: 'Log & alert', sub: 'Shared workflow', tl: 'Log & alert (shared)', n: 12, app: 'Sub-Zap', act: 'Call sub-Zap', note: LOG_NOTE },
+    { id: 'ew', kind: 'trigger', x: 40, y: ERR, icon: 'alert', label: 'On workflow error', sub: 'Error trigger', tl: 'Any zap errors', app: 'Zapier Manager', act: 'New Zap error', note: 'The shared error watcher catches errors no workflow handled itself, across the whole account.' },
+    { id: 'ewlog', kind: 'node', x: 160, y: ERR, icon: 'log', label: 'Log & alert', sub: 'Shared workflow', tl: 'Log & alert (shared)', app: 'Sub-Zap', act: 'Call sub-Zap', note: LOG_NOTE },
+  ];
+  const NODE = Object.fromEntries(NODES.map((n) => [n.id, n]));
+  const EDGES = [['t', 'main', 'ra'], ['ra', 'main', 'if1'], ['if1', 'true', 'fit'], ['if1', 'false', 'flag'], ['flag', 'main', 'log4'],
+    ['fit', 'main', 'save'], ['save', 'main', 'if2'], ['if2', 'true', 'draft'], ['if2', 'false', 'owner'], ['owner', 'main', 'log8'],
+    ['draft', 'main', 'rep'], ['rep', 'main', 'if3'], ['if3', 'true', 'log11'], ['if3', 'false', 'log12'], ['ew', 'main', 'ewlog']];
+  const STICKIES = [
+    { x: 20, y: 14, w: 340, h: 84, title: 'Research first, then judge', text: 'No sources means no verdict and no draft: the lead goes to a person.' },
+    { x: 744, y: 14, w: 250, h: 84, title: 'Your threshold decides', text: 'Set it below the canvas. Unsure or low-confidence verdicts go to the lead owner.' },
+    { x: 1174, y: 14, w: 300, h: 84, title: 'A person sends every reply', text: 'The run stops at the rep task. Nothing is sent by the workflow.' },
+    { x: 296, y: 470, w: 340, h: 84, title: 'Shared error watcher', text: 'Catches errors no step handled, then logs and alerts the same way as handled failures.' },
+  ];
+  const NODE_BY_N = { 1: 't', 2: 'ra', 3: 'flag', 4: 'log4', 5: 'fit', 6: 'save', 7: 'owner', 8: 'log8', 9: 'draft', 10: 'rep', 11: 'log11', 12: 'log12' };
+  const BRANCH = { 'Any research found?': ['if1', 1], 'Is the verdict clear?': ['if2', 1], 'Succeeded?': ['if3', 0] }; // [node, index of the "true" path]
+
+  /* Attach canvas node ids to the simulated steps. */
+  function annotate(steps) {
+    for (const s of steps) {
+      if (s.role === 'branch') { const [id, t] = BRANCH[s.label]; s.node = id; s.port = s.paths[t][1] ? 'true' : 'false'; }
+      else if (s.shared === 'Error watcher') { s.node = s.role === 'trigger' ? 'ew' : 'ewlog'; s.flowStart = s.role === 'trigger'; }
+      else s.node = NODE_BY_N[s.n];
+    }
+    return steps;
+  }
+
+  const nw = (n) => (n.kind === 'agent' ? AW : n.kind === 'sub' ? SW : NW);
+  const outPt = (n, port) => [n.x + nw(n), n.y + (n.kind === 'if' ? (port === 'false' ? 44 : 20) : 32)];
+  const inPt = (n) => [n.x, n.y + 32];
+  const curve = ([x1, y1], [x2, y2]) => { const dx = Math.max(28, Math.abs(x2 - x1) / 2); return `M${x1} ${y1} C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`; };
+  const edgeKey = (a, p, b) => `${a}:${p}>${b}`;
+
+  const ui = { nodes: {}, wires: {}, labels: {}, subWires: {}, z: 1, manualZoom: false };
+  const KIND_TEXT = { trigger: 'trigger', agent: 'AI agent, simulated', sub: 'agent sub-node, simulated', if: 'decision', node: 'step' };
+  const STATE_TEXT = { idle: '', running: 'Running.', success: 'Ran successfully.', error: 'Failed.', waiting: 'Waiting for a person.', skipped: 'Not run on this path.' };
+
+  function buildCanvas() {
+    const plane = $('plane');
+    plane.style.width = CW + 'px';
+    plane.style.height = CH + 'px';
+    for (const s of STICKIES) {
+      const d = el('div', { cls: 'sticky', attrs: { role: 'note' } }, [el('p', { cls: 'st-t', text: s.title }), el('p', { text: s.text })]);
+      Object.assign(d.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' });
+      plane.append(d);
+    }
+    const svg = svgEl('svg', { class: 'wires', width: CW, height: CH, viewBox: `0 0 ${CW} ${CH}`, 'aria-hidden': 'true' });
+    for (const n of NODES.filter((x) => x.kind === 'sub')) {
+      const p = NODE[n.parent], cx = n.x + SW / 2;
+      const path = svgEl('path', { class: 'wire sublink', d: `M${cx} ${p.y + NW} L${cx} ${n.y}` });
+      ui.subWires[n.id] = path;
+      svg.append(path);
+    }
+    for (const [a, port, b] of EDGES) {
+      const A = NODE[a], B = NODE[b], p1 = outPt(A, port), p2 = inPt(B), k = edgeKey(a, port, b);
+      ui.wires[k] = svgEl('path', { class: 'wire', d: curve(p1, p2) });
+      ui.labels[k] = svgEl('text', { class: 'wlabel', x: (p1[0] + p2[0]) / 2, y: (p1[1] + p2[1]) / 2 - 7, 'text-anchor': 'middle' }, '1 item');
+      svg.append(ui.wires[k]);
+    }
+    for (const n of NODES.filter((x) => x.kind === 'if')) {
+      for (const port of ['true', 'false']) {
+        const [x, y] = outPt(n, port);
+        svg.append(svgEl('text', { class: 'plabel', x: x + 8, y: y + (port === 'true' ? -5 : 13) }, port));
+      }
+    }
+    for (const k of Object.keys(ui.labels)) svg.append(ui.labels[k]);
+    plane.append(svg);
+
+    for (const n of NODES) {
+      const card = el('span', { cls: 'card' }, [icon(n.icon, 'nicon')]);
+      if (n.kind === 'agent') card.append(el('span', { cls: 'atext' }, [el('span', { cls: 'alabel', text: n.label }), el('span', { cls: 'asub', text: n.sub })]));
+      if (n.kind !== 'trigger' && n.kind !== 'sub') card.append(el('span', { cls: 'h-in' }));
+      if (n.kind === 'if') card.append(el('span', { cls: 'h-out t' }), el('span', { cls: 'h-out f' }));
+      else if (n.kind !== 'sub' && !['log4', 'log8', 'log11', 'log12', 'ewlog'].includes(n.id)) card.append(el('span', { cls: 'h-out' }));
+      if (n.kind === 'sub') card.append(el('span', { cls: 'h-dia top' }));
+      for (const c of NODES.filter((x) => x.parent === n.id)) {
+        const d = el('span', { cls: 'h-dia bottom' });
+        d.style.left = (c.x + SW / 2 - n.x) + 'px';
+        card.append(d);
+      }
+      card.append(el('span', { cls: 'sbadge' }));
+      const kids = [card];
+      if (n.kind === 'trigger') kids.unshift(el('span', { cls: 'bolt' }, [icon('zap')]));
+      if (n.kind !== 'agent') kids.push(el('span', { cls: 'nlabel', text: n.label }));
+      if (n.kind !== 'agent') kids.push(el('span', { cls: 'nsub', text: n.sub }));
+      const b = el('button', { cls: `node k-${n.kind}${n.tone ? ' tone-' + n.tone : ''} st-idle`, attrs: { type: 'button', 'aria-pressed': 'false' } }, kids);
+      Object.assign(b.style, { left: n.x + 'px', top: n.y + 'px', width: nw(n) + 'px' });
+      b.addEventListener('click', () => select(n.id));
+      ui.nodes[n.id] = b;
+      plane.append(b);
+      setState(n.id, 'idle');
+    }
+  }
+
+  function setState(id, st) {
+    const b = ui.nodes[id], n = NODE[id];
+    b.className = b.className.replace(/\bst-\w+/, 'st-' + st);
+    const badge = b.querySelector('.sbadge');
+    badge.replaceChildren();
+    const ico = { success: 'check', error: 'alert', waiting: 'clock' }[st];
+    if (ico) badge.append(icon(ico));
+    b.setAttribute('aria-label', `${n.label}, ${KIND_TEXT[n.kind]}. ${STATE_TEXT[st]}`.trim());
+  }
+
+  /* Zoom and pan, like a canvas editor: fit on load, buttons to zoom, drag the background to move. */
+  function applyZoom(z) {
+    ui.z = Math.max(0.5, Math.min(1.2, z));
+    $('plane').style.transform = `scale(${ui.z})`;
+    $('stage').style.width = Math.round(CW * ui.z) + 'px';
+    $('stage').style.height = Math.round(CH * ui.z) + 'px';
+  }
+  const fitZoom = () => applyZoom(Math.min(1, ($('canvas').clientWidth - 24) / CW));
+  function follow(id) {
+    const n = NODE[id], cv = $('canvas'), x = n.x * ui.z, w = nw(n) * ui.z;
+    if (x < cv.scrollLeft + 20 || x + w > cv.scrollLeft + cv.clientWidth - 20) {
+      cv.scrollTo({ left: Math.max(0, x - cv.clientWidth / 3), behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  }
+  function enablePan() {
+    const cv = $('canvas');
+    let drag = null;
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button')) return; // touch scrolls natively
+      drag = { x: e.clientX, y: e.clientY, l: cv.scrollLeft, t: cv.scrollTop };
+      cv.setPointerCapture(e.pointerId);
+      cv.classList.add('panning');
+    });
+    cv.addEventListener('pointermove', (e) => { if (drag) { cv.scrollLeft = drag.l - (e.clientX - drag.x); cv.scrollTop = drag.t - (e.clientY - drag.y); } });
+    const end = () => { drag = null; cv.classList.remove('panning'); };
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+  }
+
+  /* ---------- node details (DOM nodes and textContent only) ---------- */
+  const STATE = { done: 'Ran', failed: 'Failed', waiting: 'Waiting for a person', alert: 'Ran · alert sent' };
   const ROLE = { trigger: 'Trigger', ai: 'AI · simulated', human: 'Human checkpoint', step: 'Step', log: 'Audit & alert' };
-  const STATE = { done: 'Done', failed: 'Failed', waiting: 'Waiting for a person', alert: 'Alert sent' };
 
   function valueNode(v) {
     if (Array.isArray(v)) return el('ul', {}, v.map((x) => el('li', { text: x })));
@@ -242,46 +437,55 @@
     for (const [k, v] of rows || []) dl.append(el('dt', { text: k }), el('dd', {}, [valueNode(v)]));
     return el('div', { cls: 'kv' }, [el('h4', { text: title }), dl]);
   }
+  function head(n, tags, metaText) {
+    return el('div', { cls: 'shead' }, [
+      el('span', { cls: `nbadge k-${n.kind}${n.tone ? ' tone-' + n.tone : ''}` }, [icon(n.icon)]),
+      el('div', { cls: 'stitle' }, [el('h3', { text: n.tl || n.label }), el('p', { cls: 'meta', text: metaText })]),
+      el('div', { cls: 'tags' }, tags)]);
+  }
+  const metaOf = (n, s) => [n.n ? `Template step ${n.n}` : (s && s.shared) || (n.kind === 'sub' ? 'Sub-node' : n.kind === 'if' ? 'Decision' : 'Shared error watcher'), n.app && `${n.app} · ${n.act}`].filter(Boolean).join(' · ');
 
   function branchCard(s) {
-    const opts = el('ul', { cls: 'paths' }, s.paths.map(([name, taken]) =>
-      el('li', { cls: taken ? 'taken' : 'skipped' }, [el('span', { cls: 'pmark', text: taken ? 'Taken' : 'Not taken' }), el('span', { text: name })])));
-    return el('li', { cls: 'step branch' }, [
-      el('div', { cls: 'bhead' }, [el('span', { cls: 'badge b-pa', text: 'PA', attrs: { 'aria-hidden': 'true' } }),
-        el('h3', { text: s.label }), el('span', { cls: 'meta', text: 'Paths · split into paths' })]),
-      opts, el('p', { cls: 'why', text: 'Because: ' + s.why })]);
+    const n = NODE[s.node];
+    const opts = el('ul', { cls: 'paths' }, s.paths.map(([name, taken], k) => {
+      const port = (BRANCH[s.label][1] === k) ? 'true' : 'false';
+      return el('li', { cls: taken ? 'taken' : 'skipped' }, [el('span', { cls: 'pmark', text: taken ? 'Taken' : 'Not taken' }), el('span', { text: `${port}: ${name}` })]);
+    }));
+    return el('article', { cls: 'step branch' }, [head(n, [el('span', { cls: 'state st-done', text: 'Ran' })], metaOf(n, s)),
+      el('p', { cls: 'snote', text: n.note }), opts, el('p', { cls: 'why', text: 'Because: ' + s.why }),
+      el('div', { cls: 'io' }, [kv('Input', [['Items', '1']]), kv('Output', [[s.port + ' output', '1 item'], [(s.port === 'true' ? 'false' : 'true') + ' output', 'no items']])])]);
   }
 
   function stepCard(s) {
-    const [ab, bcls] = APP[s.app] || ['?', 'b-pa'];
-    const head = el('div', { cls: 'shead' }, [
-      el('span', { cls: 'num', text: s.n === '' ? '·' : s.n, attrs: { 'aria-hidden': 'true' } }),
-      el('span', { cls: 'badge ' + bcls, text: ab, attrs: { 'aria-hidden': 'true' } }),
-      el('div', { cls: 'stitle' }, [
-        el('h3', { text: (s.n === '' ? '' : `Step ${s.n}: `) + s.label }),
-        el('p', { cls: 'meta', text: `${s.shared ? 'Shared · ' + s.shared + ' · ' : ''}${s.app} · ${s.act}` })]),
-      el('div', { cls: 'tags' }, [el('span', { cls: 'role r-' + s.role, text: ROLE[s.role] }), el('span', { cls: 'state st-' + s.status, text: STATE[s.status] })])]);
-    const li = el('li', { cls: `step role-${s.role} status-${s.status}` }, [head]);
-    if (s.note) li.append(el('p', { cls: 'snote', text: s.note }));
-    li.append(el('div', { cls: 'io' }, [kv('Input', s.input), kv('Output', s.output)]));
-    if (s.meter) li.append(meter(s.meter));
+    const n = NODE[s.node];
+    const tags = [el('span', { cls: 'role r-' + s.role, text: ROLE[s.role] }), el('span', { cls: 'state st-' + s.status, text: s.decided ? 'Decided' : STATE[s.status] })];
+    const card = el('article', { cls: `step role-${s.role} status-${s.status}` }, [head(n, tags, metaOf(n, s))]);
+    if (s.note) card.append(el('p', { cls: 'snote', text: s.note }));
+    card.append(el('div', { cls: 'io' }, [kv('Input', s.input), kv('Output', s.output)]));
+    if (s.meter) card.append(meter(s.meter));
     if (s.checks) {
-      li.append(el('div', { cls: 'checks' }, [el('h4', { text: 'Reasoning (simulated rules, starting from 50)' }), el('ul', {}, s.checks.map(([ok, text, pts]) =>
+      card.append(el('div', { cls: 'checks' }, [el('h4', { text: 'Reasoning (simulated rules, starting from 50)' }), el('ul', {}, s.checks.map(([ok, text, pts]) =>
         el('li', { cls: ok ? 'ok' : 'no' }, [el('span', { cls: 'mark', text: ok ? '✓' : '✗', attrs: { 'aria-hidden': 'true' } }),
           el('span', { cls: 'sr', text: ok ? 'Passes: ' : 'Fails: ' }),
           el('span', { text: text }), pts ? el('span', { cls: 'pts', text: (pts > 0 ? '+' : '−') + Math.abs(pts) }) : null])))]));
     }
     if (s.draft) {
-      li.append(el('div', { cls: 'mail' }, [el('p', { cls: 'mlabel', text: 'Draft for the rep · simulated · not sent' }),
+      card.append(el('div', { cls: 'mail' }, [el('p', { cls: 'mlabel', text: 'Draft for the rep · simulated · not sent' }),
         el('p', { cls: 'msubj', text: s.draft.subject }), el('p', { cls: 'mbody', text: s.draft.body })]));
     }
     if (s.alert) {
-      li.append(el('div', { cls: 'alertmsg', attrs: { role: 'group', 'aria-label': 'Error alert' } }, [
+      card.append(el('div', { cls: 'alertmsg', attrs: { role: 'group', 'aria-label': 'Error alert' } }, [
         el('p', { cls: 'mlabel', text: 'Slack · owners channel · simulated' }), el('p', { cls: 'atitle', text: s.alert.title }),
         el('p', { text: s.alert.text }), el('p', { cls: 'meta', text: 'Links: the run · the audit row · the lead' })]));
     }
-    if (s.decide) li.append(decision(s));
-    return li;
+    if (s.decide) card.append(decision(s));
+    return card;
+  }
+
+  function idleCard(n) {
+    const why = !current ? 'Press Run to see what this node receives and returns.' : 'This node did not run on this path.';
+    return el('article', { cls: 'step idle' }, [head(n, [el('span', { cls: 'state', text: current ? 'Not run' : 'Not run yet' })], metaOf(n)),
+      el('p', { cls: 'snote', text: n.note }), el('p', { cls: 'why', text: why })]);
   }
 
   function meter(m) {
@@ -297,14 +501,19 @@
   function decision(s) {
     const box = el('div', { cls: 'decide' }, [el('p', { cls: 'dprompt', text: s.decide.prompt })]);
     const row = el('div', { cls: 'drow' });
-    const result = el('p', { cls: 'dresult', attrs: { role: 'status' } });
+    const result = el('p', { cls: 'dresult', attrs: { role: 'status' }, text: s.decided ? s.decidedText : '' });
     for (const [label, outcome] of s.decide.options) {
       const b = el('button', { cls: 'btn ' + (row.children.length ? 'ghost' : 'run'), text: label, attrs: { type: 'button' } });
+      b.disabled = Boolean(s.decided);
       b.addEventListener('click', () => {
+        if (s.decided) return;
+        s.decided = outcome;
+        s.decidedText = `Recorded: ${outcome}. In the template the person does this in HubSpot; the demo adds it to the audit trail.`;
         for (const x of row.querySelectorAll('button')) x.disabled = true;
         addAudit(auditRow(current.rec, current.lead, outcome, s.decide.who, ''));
-        result.textContent = `Recorded: ${outcome}. In the template the person does this in HubSpot; the demo adds it to the audit trail below.`;
-        const state = box.closest('li').querySelector('.state');
+        result.textContent = s.decidedText;
+        setState(s.node, 'success');
+        const state = box.closest('.step').querySelector('.state');
         state.textContent = 'Decided';
         state.className = 'state st-done';
       });
@@ -312,6 +521,26 @@
     }
     box.append(row, result);
     return box;
+  }
+
+  /* Node details panel: shows the selected node, with previous/next through the run. */
+  let selected = 't';
+  function select(id) {
+    selected = id;
+    for (const [k, b] of Object.entries(ui.nodes)) b.setAttribute('aria-pressed', k === id ? 'true' : 'false');
+    const steps = current ? current.steps : [];
+    const i = steps.findIndex((s) => s.node === id);
+    const n = NODE[id];
+    $('ndv-body').replaceChildren(i >= 0 ? (steps[i].role === 'branch' ? branchCard(steps[i]) : stepCard(steps[i])) : idleCard(n));
+    $('ndv-pos').textContent = i >= 0 ? `Run order ${i + 1} of ${steps.length}` : '';
+    $('ndv-prev').disabled = !(i > 0);
+    $('ndv-next').disabled = !(i >= 0 && i < steps.length - 1);
+  }
+  function stepBy(d) {
+    if (!current) return;
+    const i = current.steps.findIndex((s) => s.node === selected);
+    const s = current.steps[i + d];
+    if (s) { select(s.node); follow(s.node); }
   }
 
   /* ---------- audit trail (kept in memory for this tab only) ---------- */
@@ -390,9 +619,23 @@
     $(errors[0][0]).focus();
   }
 
-  /* ---------- run ---------- */
+  /* ---------- run: light up the canvas node by node ---------- */
   let current = null;
   let timer = 0;
+  const FINAL = { done: 'success', alert: 'success', failed: 'error', waiting: 'waiting' };
+
+  function resetCanvas() {
+    for (const id of Object.keys(ui.nodes)) setState(id, 'idle');
+    for (const w of Object.values(ui.wires)) w.classList.remove('on');
+    for (const w of Object.values(ui.subWires)) w.classList.remove('on');
+    for (const l of Object.values(ui.labels)) l.classList.remove('on');
+  }
+  function toast(text, kind) {
+    const t = $('cv-toast');
+    t.textContent = text;
+    t.className = 'cv-toast' + (kind ? ' o-' + kind : '');
+  }
+  function busy(on) { $('run').disabled = on; $('cv-run').disabled = on; }
 
   function run() {
     const { lead, rules, errors } = readForm();
@@ -400,41 +643,59 @@
     if (errors.length) return;
     window.clearTimeout(timer);
     const res = simulate(lead, rules);
-    current = { rec: res.rec, lead };
-    const list = $('steps');
-    const cards = res.steps.map((s) => (s.role === 'branch' ? branchCard(s) : stepCard(s)));
-    list.replaceChildren(...cards);
-    const out = $('outcome');
-    out.hidden = true;
-    out.className = 'outcome o-' + res.outcome.kind;
-    out.replaceChildren(el('p', { cls: 'otitle', text: res.outcome.title }), el('p', { text: res.outcome.text }));
-    if (res.outcome.kind === 'error') {
-      const again = el('button', { cls: 'btn ghost', text: 'Run again without the failure', attrs: { type: 'button' } });
-      again.addEventListener('click', () => { $('fail').value = 'none'; run(); });
-      out.append(again);
-    }
-    $('status').textContent = `Running ${res.rec} for ${lead.company}…`;
+    annotate(res.steps);
+    current = { rec: res.rec, lead, steps: res.steps };
+    resetCanvas();
+    $('outcome').hidden = true;
+    toast(`Running ${res.rec} for ${lead.company}…`);
+    const band = $('cv-band').getBoundingClientRect();
+    if (band.bottom < 80 || band.top > window.innerHeight * 0.5) $('cv-band').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 
-    const heading = $('res-h');
-    const r = heading.getBoundingClientRect();
-    if (r.top < 0 || r.top > window.innerHeight * 0.6) {
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    /* each step lights its node; the connection it arrived on shows its item count */
+    const plan = [];
+    let prev = null;
+    for (const s of res.steps) {
+      plan.push({ s, edge: prev && !s.flowStart ? edgeKey(prev.node, prev.port, s.node) : null });
+      prev = { node: s.node, port: s.role === 'branch' ? s.port : 'main' };
     }
-
+    const light = ({ s, edge }, final) => {
+      if (edge && ui.wires[edge]) { ui.wires[edge].classList.add('on'); ui.labels[edge].classList.add('on'); }
+      const st = final ? (s.role === 'branch' ? 'success' : FINAL[s.status]) : 'running';
+      setState(s.node, st);
+      for (const c of NODES.filter((x) => x.parent === s.node)) {
+        if (st === 'success' || st === 'waiting') { setState(c.id, 'success'); ui.subWires[c.id].classList.add('on'); }
+        else if (st === 'running') setState(c.id, 'running');
+        else setState(c.id, 'idle');
+      }
+    };
     const finish = () => {
+      for (const id of Object.keys(ui.nodes)) if (ui.nodes[id].classList.contains('st-idle')) setState(id, 'skipped');
+      const out = $('outcome');
+      out.className = 'outcome o-' + res.outcome.kind;
+      out.replaceChildren(el('p', { cls: 'otitle', text: res.outcome.title }), el('p', { text: res.outcome.text }));
+      if (res.outcome.kind === 'error') {
+        const again = el('button', { cls: 'btn ghost', text: 'Run again without the failure', attrs: { type: 'button' } });
+        again.addEventListener('click', () => { $('fail').value = 'none'; run(); });
+        out.append(again);
+      }
       out.hidden = false;
       for (const s of res.steps) if (s.audit) addAudit(s.audit);
-      $('status').textContent = `Finished ${res.rec}: ${res.outcome.title}. ${cards.length} steps shown below.`;
-      $('run').disabled = false;
+      toast(`${res.rec}: ${res.outcome.title}`, res.outcome.kind);
+      const focusStep = res.steps.find((s) => s.status === 'waiting') || [...res.steps].reverse().find((s) => s.alert) ||
+        res.steps.find((s) => s.node === 'flag') || res.steps[res.steps.length - 1];
+      select(focusStep.node);
+      follow(focusStep.node);
+      busy(false);
     };
-    if (reduceMotion) { finish(); return; }
-    for (const c of cards) c.classList.add('pending');
-    $('run').disabled = true;
+    if (reduceMotion) { for (const p of plan) light(p, true); finish(); return; }
+    busy(true);
     let i = 0;
     const tick = () => {
-      if (i < cards.length) { cards[i].classList.remove('pending'); cards[i].classList.add('shown'); i++; timer = window.setTimeout(tick, 260); }
-      else finish();
+      if (i >= plan.length) { finish(); return; }
+      const p = plan[i];
+      light(p, false);
+      follow(p.s.node);
+      timer = window.setTimeout(() => { light(p, true); i++; timer = window.setTimeout(tick, 140); }, 260);
     };
     tick();
   }
@@ -454,6 +715,21 @@
     });
     for (const [id, max] of Object.entries(LIMITS)) $(id).setAttribute('maxlength', String(max));
 
+    buildCanvas();
+    fitZoom();
+    enablePan();
+    new ResizeObserver(() => { if (!ui.manualZoom) fitZoom(); }).observe($('canvas'));
+    $('cv-zoom').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const d = Number(b.dataset.z);
+      if (d) { ui.manualZoom = true; applyZoom(ui.z + d * 0.1); } else { ui.manualZoom = false; fitZoom(); }
+    });
+    $('cv-run').prepend(icon('play'));
+    $('cv-run').addEventListener('click', () => $('cfg').requestSubmit());
+    $('ndv-prev').addEventListener('click', () => stepBy(-1));
+    $('ndv-next').addEventListener('click', () => stepBy(1));
+
     $('sample').addEventListener('change', (e) => loadSample(e.target.value));
     for (const id of ['company', 'contact', 'industry', 'size', 'presence', 'message']) {
       $(id).addEventListener('input', () => { $('sample').value = 'custom'; updateDerived(); });
@@ -468,6 +744,8 @@
     $('sample').value = SAMPLES[0].id;
     loadSample(SAMPLES[0].id);
     setRules(DEFAULT_RULES);
+    select('t');
+    ui.nodes.t.setAttribute('aria-pressed', 'false'); // details show the trigger, but nothing is selected until the visitor clicks
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

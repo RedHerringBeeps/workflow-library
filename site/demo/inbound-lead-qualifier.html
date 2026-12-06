@@ -14,7 +14,7 @@
 <script src="inbound-lead-qualifier.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#cfg">Skip to the demo</a>
+<a class="skip" href="#cv-band">Skip to the demo</a>
 <div class="namebar"><div class="wrap"><span><b>Denis Polishuk</b> · AI Agents &amp; Business Automation Builder</span><span><a href="https://www.linkedin.com/in/denispolishuk">LinkedIn</a><a href="https://github.com/RedHerringBeeps/workflow-library">GitHub</a></span></div></div>
 
 <header class="band top">
@@ -31,11 +31,40 @@
   </div>
 </header>
 
-<main class="band">
+<main>
+<section class="cv-band" id="cv-band" aria-labelledby="cv-h">
+  <div class="cv-wide">
+    <div class="cv-head">
+      <div>
+        <h2 id="cv-h">The workflow</h2>
+        <p class="hint">Press Run to execute it on the lead set up below. Click any node to see what it received and returned.</p>
+      </div>
+      <ul class="legend" aria-label="Legend">
+        <li><span class="lg lg-ai" aria-hidden="true"></span>AI agent, simulated</li>
+        <li><span class="lg lg-hu" aria-hidden="true"></span>Waits for a person</li>
+        <li><span class="lg lg-ok" aria-hidden="true">✓</span>Ran</li>
+        <li><span class="lg lg-err" aria-hidden="true">!</span>Failed</li>
+        <li><span class="lg lg-wait" aria-hidden="true"></span>Waiting</li>
+        <li><span class="lg-item" aria-hidden="true">1 item</span>Data passed on</li>
+      </ul>
+    </div>
+    <div class="cv-frame">
+      <div class="canvas" id="canvas" role="group" aria-label="Workflow canvas. Tab moves between nodes; each node opens its details.">
+        <div class="stage" id="stage"><div class="plane" id="plane"></div></div>
+      </div>
+      <p id="cv-toast" class="cv-toast" role="status">Ready. Nothing has run yet.</p>
+      <div class="cv-zoom" id="cv-zoom" role="group" aria-label="Zoom">
+        <button type="button" data-z="0">Fit</button><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="-1" aria-label="Zoom out">−</button>
+      </div>
+      <button type="button" class="cv-run" id="cv-run">Run workflow</button>
+    </div>
+  </div>
+</section>
+
+<section class="band">
   <div class="wrap demo">
     <form id="cfg" class="controls" novalidate aria-labelledby="cfg-h">
       <h2 id="cfg-h">Set up the run</h2>
-
       <fieldset>
         <legend>1. The lead</legend>
         <label for="sample">Sample lead</label>
@@ -90,11 +119,17 @@
       </div>
     </form>
 
-    <section class="results" aria-labelledby="res-h">
-      <h2 id="res-h" tabindex="-1">Run log</h2>
-      <p id="status" class="status" role="status">Press Run to start. The default lead is a strong fit; try the others, or raise the threshold.</p>
+    <section class="results" aria-labelledby="ndv-h">
       <div id="outcome" class="outcome" hidden></div>
-      <ol id="steps" class="steps" aria-label="Steps in this run"></ol>
+      <div class="ndv-head">
+        <h2 id="ndv-h">Node details</h2>
+        <div class="ndv-nav">
+          <span id="ndv-pos" class="meta"></span>
+          <button type="button" class="btn ghost small" id="ndv-prev">Previous</button>
+          <button type="button" class="btn ghost small" id="ndv-next">Next</button>
+        </div>
+      </div>
+      <div id="ndv-body" class="ndv-body"></div>
 
       <section class="audit" aria-labelledby="audit-h">
         <div class="audit-head">
@@ -111,13 +146,14 @@
       </section>
     </section>
   </div>
+</section>
 </main>
 
 <section class="band soft">
   <div class="wrap about">
     <div>
       <h2>What the demo shows</h2>
-      <p>The same twelve core steps as the template, numbered the same way, with the shared Log &amp; alert and error watcher blocks. The three agent steps are replaced by fixed scoring rules, so you can see exactly why a lead lands where it does.</p>
+      <p>The same twelve core steps as the template, laid out left to right, with the shared Log &amp; alert and error watcher blocks. The three agent steps are replaced by fixed scoring rules, so you can see exactly why a lead lands where it does.</p>
     </div>
     <ul class="points">
       <li><b>Research first, then judge.</b> No sources means no verdict and no draft.</li>
