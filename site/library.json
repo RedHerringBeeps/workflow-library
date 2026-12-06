@@ -4592,6 +4592,7 @@
       "dept": "Sales",
       "tagline": "Every inbound lead researched, judged for fit and answered with a rep-approved draft",
       "lede": "For sales teams that want fast, considered replies to inbound leads without hand research. Zapier Agents research each new HubSpot lead's company, judge fit against your ideal customer profile and prepare a reply that a rep approves before it is sent.",
+      "demo": "demo/inbound-lead-qualifier.html",
       "case": {
         "problem": "Reps spend time researching every inbound lead by hand before they know whether it is worth a reply, so strong leads wait and weak ones get silence.",
         "steps": [

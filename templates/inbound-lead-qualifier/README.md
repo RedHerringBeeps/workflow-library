@@ -6,6 +6,8 @@
 
 > For sales teams that want fast, considered replies to inbound leads without hand research. Zapier Agents research each new HubSpot lead's company, judge fit against your ideal customer profile and prepare a reply that a rep approves before it is sent.
 
+**Try it:** [run the interactive demo](https://polishuk.net/demo/inbound-lead-qualifier.html) on made-up data, in your browser.
+
 | Department | Core steps | AI steps | Human checkpoints | Add-ons | Apps |
 |---|---|---|---|---|---|
 | Sales | 12 | 3 | 2 | 5 | HubSpot, Zapier Agents |

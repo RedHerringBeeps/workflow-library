@@ -230,9 +230,12 @@ def zap_block(z, addon=False):
                         '<details>\n<summary>Step table</summary>\n\n' + step_table(tree) + '\n\n</details>'])
 
 
-def template_readme(t):
+def template_readme(t, site=None):
     s, c = t['stats'], t['case']
-    out = [GENERATED.format(src='template.json'), f"# {t['name']}", f"**{t['tagline']}**", f"> {t['lede']}",
+    out = [GENERATED.format(src='template.json'), f"# {t['name']}", f"**{t['tagline']}**", f"> {t['lede']}"]
+    if t.get('demo') and (site or {}).get('pages'):
+        out.append(f"**Try it:** [run the interactive demo]({site['pages'].rstrip('/')}/{t['demo']}) on made-up data, in your browser.")
+    out += [
            table(['Department', 'Core steps', 'AI steps', 'Human checkpoints', 'Add-ons', 'Apps'],
                  [[t['dept'], s['steps'], s['ai'], s['human'], s['addons'], ', '.join(s['apps'])]]),
            '## The business case', f"**The problem.** {c['problem']}",
@@ -336,7 +339,7 @@ def main():
     import json
     ts = load_templates()
     site = json.loads((ROOT / 'site' / 'site.json').read_text(encoding='utf-8'))
-    pages = {TEMPLATES / t['slug'] / 'README.md': template_readme(t) for t in ts}
+    pages = {TEMPLATES / t['slug'] / 'README.md': template_readme(t, site) for t in ts}
     pages[SHARED.parent / 'README.md'] = shared_readme(load_shared())
     pages[ROOT / 'README.md'] = root_readme(ts, site)
     problems = [p for path, text in pages.items() for p in lint_mermaid(text, path.relative_to(ROOT).as_posix())]

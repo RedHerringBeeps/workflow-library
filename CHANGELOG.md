@@ -3,6 +3,12 @@
 All notable changes to this library. Versions follow [Semantic Versioning](https://semver.org):
 a new template or add-on is a minor release, wording and diagram fixes are patches, and a schema change is a major release.
 
+## [Unreleased]
+
+### Added
+- An interactive demo of the Inbound Lead Qualifier: run the workflow on made-up leads in the browser and see each step's input and output, the routing decision, the human checkpoints, the error alert and the audit trail. The AI steps are simulated with fixed rules; nothing is sent, stored or fetched.
+- An optional `demo` field in `template.json`, checked by the validator and linked from the template page, the library card and the README.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

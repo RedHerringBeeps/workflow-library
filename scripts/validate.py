@@ -8,7 +8,7 @@ Checks
   2. Schema: required keys, node kinds, branch/path structure, label length.
   3. Privacy: no internal or vendor-identifying names, emails, "@", ID-like tokens,
      phone numbers, web links inside zap trees, history words ("v2", "as built")
-     or business figures in the copy. Markdown and the site template are scanned too.
+     or business figures in the copy. Markdown, the site template and the demo pages are scanned too.
 Exits 1 and lists every problem when anything fails.
 """
 import os
@@ -22,6 +22,7 @@ from _common import CATALOG, ROOT, SHARED, TEMPLATES, load_json, template_path, 
 LABEL_MAX_WORDS = 8
 NODE_KINDS = {'step', 'branch', 'path', 'filter', 'stub'}
 SLUG = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
+DEMO = re.compile(r'^demo/[a-z0-9]+(?:-[a-z0-9]+)*\.html$')
 REQUIRED = {'slug': str, 'name': str, 'dept': str, 'tagline': str, 'lede': str, 'case': dict, 'stations': list,
             'decisions': list, 'highlights': list, 'zaps': list, 'addons': dict}
 
@@ -129,13 +130,20 @@ def check_template(t, slug):
         check_tree(z['tree'], f"{at}.{sec}[{z.get('name')}]")
         if sec == 'core' and any(n.get('new') or n.get('changed') for n, _, _ in walk(z['tree'])):
             err(f"{at}.core[{z.get('name')}]", 'core workflow steps must not carry new/changed flags')
+    demo = t.get('demo')
+    if demo is not None:
+        if not isinstance(demo, str) or not DEMO.match(demo):
+            err(at, "'demo' must be a relative link like demo/<slug>.html")
+        elif not (ROOT / 'site' / demo).is_file():
+            err(at, f'demo page site/{demo} does not exist')
     for i, idea in enumerate((t.get('addons') or {}).get('ideas') or []):
         if idea.get('effort') not in ('S', 'M', 'L'):
             err(f'{at}.addons.ideas[{i}]', 'effort must be S, M or L')
 
 
 def scan_docs():
-    files = [p for p in ROOT.rglob('*.md') if '.git' not in p.parts] + [ROOT / 'site' / 'template.html']
+    files = ([p for p in ROOT.rglob('*.md') if '.git' not in p.parts] + [ROOT / 'site' / 'template.html']
+             + sorted(p for p in (ROOT / 'site' / 'demo').glob('*') if p.suffix in ('.html', '.js', '.css')))
     for p in files:
         if p.exists():
             for n, line in enumerate(p.read_text(encoding='utf-8').splitlines(), 1):

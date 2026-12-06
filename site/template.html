@@ -63,6 +63,9 @@ h1{font-size:clamp(32px,4.4vw,54px);line-height:1.04;font-weight:800;text-wrap:b
 .btn.sec{border-color:#4a5f96;color:#fff}
 .btn.sec:hover{border-color:#fff}
 .btn.ink{background:var(--ink);color:var(--bg)}
+.btn.line{border-color:var(--line);color:var(--ink)}
+.btn.line:hover{border-color:var(--ink)}
+.demo-note{align-self:center;font-size:14px;color:#9fb0d6}
 .figs{display:flex;flex-wrap:wrap;gap:1px;background:#2a3d6e;border:1px solid #2a3d6e;border-radius:12px;overflow:hidden;margin:0}
 .figs div{flex:1 1 9em;background:var(--band);padding:14px 16px;display:flex;flex-direction:column-reverse}
 .figs dt{font-size:13px;color:#b8c3e0;margin-top:2px}
@@ -94,7 +97,7 @@ h1{font-size:clamp(32px,4.4vw,54px);line-height:1.04;font-weight:800;text-wrap:b
 .card .apps .badge{width:24px;height:24px;font-size:10px;border-radius:7px}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
-.tag.p{border-color:var(--ink);color:var(--ink)}.tag.t{border-color:var(--new);color:var(--new)}.tag.x{border-color:var(--x);color:var(--x)}
+.tag.p{border-color:var(--ink);color:var(--ink)}.tag.t{border-color:var(--new);color:var(--new)}.tag.x{border-color:var(--x);color:var(--x)}.tag.d{border-color:var(--hu);color:var(--hu)}
 .feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:center}
 .stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}
 .stat3 div{padding:14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
@@ -250,6 +253,7 @@ const hue=a=>HUE[a]??[...String(a)].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
 const AB={'AI by Zapier':'AI','Zapier Tables':'TB','Zapier Chatbots':'CB','Zapier Agents':'AG','Jira Service Mgmt':'SM','Sub-Zap':'SZ','Zapier Manager':'ZM'};
 const ab=a=>AB[a]||String(a).replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase().padEnd(2,String(a)[1]||'');
 const badge=a=>a?`<span class="badge" style="--h:${hue(a)}" title="${esc(a)}" aria-hidden="true">${esc(ab(a))}</span>`:'';
+const PLAY='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
 const view=document.getElementById('view');
 const count=(t,f)=>(f(t)?1:0)+(t.children||[]).reduce((s,c)=>s+count(c,f),0);
 const GH='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
@@ -339,9 +343,9 @@ function home(){
 
   <section class="band canvas-band" id="grid"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">The library</p><h2>Pick a department, open a template</h2></div><p>Every card opens the full workflow diagram, the business case and the add-ons.</p></div>
   <div class="chips" role="group" aria-label="Filter by department">${groups.map(g=>`<button data-g="${esc(g)}" aria-pressed="${g===filt}">${esc(g)}<small>${n(g)}</small></button>`).join('')}</div>
-  <div class="cards">${W.map(d=>`<a class="card" href="#${esc(d.slug)}" data-g="${esc(d.dept)}"><span class="cd"><span class="swdot" style="--h:${DEPT[d.dept]??200}"></span>${esc(d.dept)}</span><h3>${esc(d.name)}</h3><p style="color:var(--muted);font-size:15px">${esc(d.tagline)}</p><span class="tags"><span class="tag t">${d.stats.steps} steps</span>${d.stats.human?`<span class="tag p">${d.stats.human} human checkpoint${d.stats.human>1?'s':''}</span>`:''}<span class="tag x">+${d.stats.addons} add-ons</span></span><span class="apps">${d.stats.apps.slice(0,6).map(badge).join('')}</span></a>`).join('')}</div></div></section>
+  <div class="cards">${W.map(d=>`<a class="card" href="#${esc(d.slug)}" data-g="${esc(d.dept)}"><span class="cd"><span class="swdot" style="--h:${DEPT[d.dept]??200}"></span>${esc(d.dept)}</span><h3>${esc(d.name)}</h3><p style="color:var(--muted);font-size:15px">${esc(d.tagline)}</p><span class="tags"><span class="tag t">${d.stats.steps} steps</span>${d.stats.human?`<span class="tag p">${d.stats.human} human checkpoint${d.stats.human>1?'s':''}</span>`:''}<span class="tag x">+${d.stats.addons} add-ons</span>${d.demo?'<span class="tag d">Interactive demo</span>':''}</span><span class="apps">${d.stats.apps.slice(0,6).map(badge).join('')}</span></a>`).join('')}</div></div></section>
 
-  ${fe?`<section class="band"><div class="wrap feat"><div><p class="eyebrow">Featured template · ${esc(fe.dept)}</p><h2>${esc(fe.name)}</h2><p style="color:var(--muted);margin-top:10px;font-size:17px">${esc(fe.tagline)}</p><div class="stat3"><div><b>${fe.stats.steps}</b><small>steps across ${fe.stats.zaps} zaps</small></div><div><b>${fe.stats.ai}</b><small>AI step${fe.stats.ai===1?'':'s'}</small></div><div><b>${fe.stats.addons}</b><small>add-ons</small></div></div><a class="btn ink" href="#${esc(fe.slug)}">Open the template</a></div>
+  ${fe?`<section class="band"><div class="wrap feat"><div><p class="eyebrow">Featured template · ${esc(fe.dept)}</p><h2>${esc(fe.name)}</h2><p style="color:var(--muted);margin-top:10px;font-size:17px">${esc(fe.tagline)}</p><div class="stat3"><div><b>${fe.stats.steps}</b><small>steps across ${fe.stats.zaps} zaps</small></div><div><b>${fe.stats.ai}</b><small>AI step${fe.stats.ai===1?'':'s'}</small></div><div><b>${fe.stats.addons}</b><small>add-ons</small></div></div><div class="ctas" style="margin-top:0"><a class="btn ink" href="#${esc(fe.slug)}">Open the template</a>${fe.demo?`<a class="btn line" href="${esc(fe.demo)}">${PLAY} Try the demo</a>`:''}</div></div>
   <div class="pss"><div><b>Problem</b>${esc(fe.case.problem)}</div><div><b>Solution</b>${esc(fe.case.steps.join('. '))}.</div><div><b>Result</b>${esc(fe.case.mistakes)} ${esc(fe.case.calm)}</div></div></div></section>`:''}
 
   <section class="band" style="border-top:1px solid var(--line)"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">How I work</p><h2>Process first, tools second</h2></div><p>The same five steps behind every template, run with the people who own the process.</p></div>
@@ -369,7 +373,7 @@ function workflow(D){
   const S=D.stats,C=D.case;
   const figs=[[S.steps,'steps',''],[S.zaps,S.zaps===1?'zap':'zaps',''],[S.ai,S.ai===1?'AI step':'AI steps','ai'],[S.human,S.human===1?'human checkpoint':'human checkpoints','hu'],[S.addons,'add-ons','x']];
   const st=D.stations,last=st[st.length-1],to=last.loopTo||0,i=W.indexOf(D),prev=W[(i-1+W.length)%W.length],next=W[(i+1)%W.length],A=D.addons||{};
-  view.innerHTML=`<section class="band top"><div class="wrap hero"><div><p class="eyebrow">${esc(D.dept)} · Template</p><h1>${esc(D.name)}</h1><p class="lede" style="font-size:21px;color:#fff;font-family:'Red Hat Display',sans-serif;font-weight:600">${esc(D.tagline)}</p><p class="lede">${esc(D.lede)}</p></div><dl class="figs">${figs.map(f=>`<div class="${f[2]}"><dt>${esc(f[1])}</dt><dd>${esc(f[0])}</dd></div>`).join('')}</dl></div></section>
+  view.innerHTML=`<section class="band top"><div class="wrap hero"><div><p class="eyebrow">${esc(D.dept)} · Template</p><h1>${esc(D.name)}</h1><p class="lede" style="font-size:21px;color:#fff;font-family:'Red Hat Display',sans-serif;font-weight:600">${esc(D.tagline)}</p><p class="lede">${esc(D.lede)}</p>${D.demo?`<div class="ctas"><a class="btn pri" href="${esc(D.demo)}">${PLAY} Try it on sample data</a><span class="demo-note">Interactive demo · simulated AI · runs in your browser</span></div>`:''}</div><dl class="figs">${figs.map(f=>`<div class="${f[2]}"><dt>${esc(f[1])}</dt><dd>${esc(f[0])}</dd></div>`).join('')}</dl></div></section>
   <section class="band"><div class="wrap"><p class="eyebrow">The business case</p><div class="case"><div><h3>The problem</h3><p>${esc(C.problem)}</p></div><div><h3>What it does</h3><ol>${C.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div><div class="gains">${C.time?`<p><b>Time back</b>${esc(C.time)}</p>`:''}<p><b>Mistakes avoided</b>${esc(C.mistakes)}</p><p><b>Peace of mind</b>${esc(C.calm)}</p></div></div></div></section>
   <section class="band canvas-band" style="padding-block:32px 44px"><div class="wrap"><div class="sec-head" style="margin-bottom:16px"><h2 style="font-size:20px">How it fits together</h2><p><span style="color:var(--ai)">●</span> AI &nbsp; <span style="color:var(--hu)">■</span> human checkpoint</p></div>
   <ol class="route">${st.map((s,k)=>`<li class="${esc(s.kind)}">${k&&s.edge?`<span class="edge">${esc(s.edge)}</span>`:''}<span class="dot"></span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small></li>`).join('')}</ol>
