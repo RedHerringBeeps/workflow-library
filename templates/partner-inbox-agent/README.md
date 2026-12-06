@@ -6,6 +6,8 @@
 
 > For partnership teams that answer the same partner questions every day. It sorts each email, drafts a reply in the thread for a person to send, and turns their edits into approved knowledge-base answers.
 
+**Try it:** [run the interactive demo](https://polishuk.net/demo/partner-inbox-agent.html) on made-up data, in your browser.
+
 | Department | Core steps | AI steps | Human checkpoints | Add-ons | Apps |
 |---|---|---|---|---|---|
 | Partnerships | 25 | 2 | 3 | 5 | AI by Zapier, Gmail, Google Docs, Slack, Zapier Tables |

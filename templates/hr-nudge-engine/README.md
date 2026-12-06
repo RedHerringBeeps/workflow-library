@@ -6,6 +6,8 @@
 
 > For HR teams who chase time-off balances and missing timesheets by hand. Upload an HRIS report to Slack, approve a preview, and each employee and manager gets a personal DM; new hires get a welcome message and email.
 
+**Try it:** [run the interactive demo](https://polishuk.net/demo/hr-nudge-engine.html) on made-up data, in your browser.
+
 | Department | Core steps | AI steps | Human checkpoints | Add-ons | Apps |
 |---|---|---|---|---|---|
 | HR | 24 | 0 | 1 | 5 | Gmail, HRIS, Human in the Loop, Slack, Zapier Tables |

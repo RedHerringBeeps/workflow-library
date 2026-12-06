@@ -156,11 +156,11 @@ Outcome title: at most 6 words. Text: at most 30 words, saying what happened and
 
 **Banned words in visible text:** production-grade, in production, proven, powerful, seamless, cutting-edge, best-in-class, revolutionary, game-changing, effortless, supercharge, blazing, world-class, robust, and any claim that the workflow runs somewhere or for someone. Templates are designs, not case studies. Never name or hint at an employer, never say the workflow is an n8n or Zapier export, and never use n8n's name or logo on the canvas.
 
-**"Simulated" wording.** The full page uses the facts line `A simulation: the AI steps are fixed rules, nothing is sent or stored, and every <record noun> here is made up.` The template page caption reads `Pick a scenario to watch it run. Simulated with made-up data: nothing is sent.` Agent sub-nodes say `Simulated`. Message boxes say `<what it is> · simulated · not sent`. The alert box says `Slack · owners channel · simulated`.
+**"Simulated" wording.** The full page uses the facts line `A simulation: the AI steps are fixed rules, nothing is sent or stored, and every <record noun> here is made up.` A template with no AI steps says `A simulation: every step follows fixed rules, nothing is sent or stored, and every <record noun> here is made up.` The template page caption reads `Pick a scenario to watch it run. Simulated with made-up data: nothing is sent.` Agent sub-nodes say `Simulated`. Message boxes say `<what it is> · simulated · not sent`. The alert box says `Slack · owners channel · simulated`.
 
 ## Fake data
 
-- Every name, company, person and address is invented and clearly fictional. Web addresses use the reserved `.example` domain (`lumen-robotics.example`, `news.example/…`), and emails use `@example.com`.
+- Every name, company, person and address is invented and clearly fictional. Web addresses use the reserved `.example` domain (`lumen-robotics.example`, `news.example/…`), and emails use `@example.com`. The validator allows addresses on example domains in demo files and rejects every other address.
 - No real companies, products of real companies, people, employers or customers. App names (HubSpot, Slack, Stripe, NetSuite, Zapier) appear only as the tools the template uses.
 - Keep sample records small: 3 or 4, one per scenario.
 

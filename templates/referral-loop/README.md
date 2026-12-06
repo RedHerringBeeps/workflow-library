@@ -6,6 +6,8 @@
 
 > For recruiting teams that want referring employees kept in the loop without extra work. Each day it checks the ATS, maps every referred candidate to a privacy-safe stage bucket and messages the referrer in Slack when something changes.
 
+**Try it:** [run the interactive demo](https://polishuk.net/demo/referral-loop.html) on made-up data, in your browser.
+
 | Department | Core steps | AI steps | Human checkpoints | Add-ons | Apps |
 |---|---|---|---|---|---|
 | Recruiting | 16 | 0 | 1 | 5 | Slack, Zapier Tables |

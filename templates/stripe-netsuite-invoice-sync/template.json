@@ -4,6 +4,8 @@
   "dept": "Finance",
   "tagline": "Stripe invoices and payments post to NetSuite on their own, reconciled every morning",
   "lede": "For finance teams that bill in Stripe and keep the books in NetSuite. Each finalized invoice is matched to a customer, given the right tax lines and posted with its payment, with AI cleaning up customer names and a person handling anything unclear.",
+  "demo": "demo/stripe-netsuite-invoice-sync.html",
+  "embed": "demo/stripe-netsuite-invoice-sync-embed.html",
   "case": {
     "problem": "Finance teams that bill in Stripe but close the books in an ERP often re-key invoices by hand, which is slow, error-prone and hard to audit.",
     "steps": [

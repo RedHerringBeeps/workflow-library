@@ -6,6 +6,8 @@
       "dept": "Partnerships",
       "tagline": "Partner emails drafted for you, sharper with every edit a person makes",
       "lede": "For partnership teams that answer the same partner questions every day. It sorts each email, drafts a reply in the thread for a person to send, and turns their edits into approved knowledge-base answers.",
+      "demo": "demo/partner-inbox-agent.html",
+      "embed": "demo/partner-inbox-agent-embed.html",
       "case": {
         "problem": "Partner inboxes fill with the same questions about payments, tracking links and terms, and every answer is typed from memory, so replies slow down and drift apart.",
         "steps": [
@@ -1126,6 +1128,8 @@
       "dept": "IT",
       "tagline": "Employees get instant IT answers, and solved tickets become articles the chatbot learns from",
       "lede": "For IT teams that want employees to help themselves without letting the knowledge base go stale. A chatbot answers from Confluence, hands unsolved chats to Jira Service Management as complete requests, and turns well-documented solved tickets into articles a person approves.",
+      "demo": "demo/self-learning-it-helpdesk.html",
+      "embed": "demo/self-learning-it-helpdesk-embed.html",
       "case": {
         "problem": "Employees wait on IT for answers that are already written down somewhere, and the best fixes stay buried in closed tickets nobody reads again.",
         "steps": [
@@ -2186,6 +2190,8 @@
       "dept": "Customer Experience",
       "tagline": "Every support conversation read by AI, rolled into daily, weekly and monthly briefs",
       "lede": "For customer experience teams that want leaders to hear every customer, not a sample. AI reads each helpdesk conversation every night and builds daily, weekly and monthly voice-of-customer briefs per product line, checked before they go out by email and Slack.",
+      "demo": "demo/customer-pulse-briefings.html",
+      "embed": "demo/customer-pulse-briefings-embed.html",
       "case": {
         "problem": "Leaders hear about support through a small hand-read sample of conversations, so trends surface late and depend on who did the reading.",
         "steps": [
@@ -3417,6 +3423,8 @@
       "dept": "Finance",
       "tagline": "Stripe invoices and payments post to NetSuite on their own, reconciled every morning",
       "lede": "For finance teams that bill in Stripe and keep the books in NetSuite. Each finalized invoice is matched to a customer, given the right tax lines and posted with its payment, with AI cleaning up customer names and a person handling anything unclear.",
+      "demo": "demo/stripe-netsuite-invoice-sync.html",
+      "embed": "demo/stripe-netsuite-invoice-sync-embed.html",
       "case": {
         "problem": "Finance teams that bill in Stripe but close the books in an ERP often re-key invoices by hand, which is slow, error-prone and hard to audit.",
         "steps": [
@@ -5415,6 +5423,8 @@
       "dept": "Revenue Ops",
       "tagline": "Verify discount applicants with researched evidence, then let a person make the call",
       "lede": "For revenue and billing teams running startup, education or non-profit discount programs. AI researches each applicant against your eligibility rules and recommends a decision with sources; a reviewer signs off, and the billing note or applicant request is drafted.",
+      "demo": "demo/discount-eligibility-reviewer.html",
+      "embed": "demo/discount-eligibility-reviewer-embed.html",
       "case": {
         "problem": "Discount programs for startups, schools or non-profits need someone to look up every applicant online and judge them against the rules, one at a time.",
         "steps": [
@@ -6402,6 +6412,8 @@
       "dept": "HR",
       "tagline": "Personal Slack nudges from HRIS reports, sent only after HR checks the preview",
       "lede": "For HR teams who chase time-off balances and missing timesheets by hand. Upload an HRIS report to Slack, approve a preview, and each employee and manager gets a personal DM; new hires get a welcome message and email.",
+      "demo": "demo/hr-nudge-engine.html",
+      "embed": "demo/hr-nudge-engine-embed.html",
       "case": {
         "problem": "HR exports time-off and timesheet reports, then chases each person by hand or posts a generic channel reminder that the people who need it ignore.",
         "steps": [
@@ -7518,6 +7530,8 @@
       "dept": "Recruiting",
       "tagline": "Referrers hear every candidate move in Slack, without seeing internal hiring stages",
       "lede": "For recruiting teams that want referring employees kept in the loop without extra work. Each day it checks the ATS, maps every referred candidate to a privacy-safe stage bucket and messages the referrer in Slack when something changes.",
+      "demo": "demo/referral-loop.html",
+      "embed": "demo/referral-loop-embed.html",
       "case": {
         "problem": "Employees who refer a candidate rarely hear back, so they chase recruiters for status and slowly lose faith in the referral program.",
         "steps": [

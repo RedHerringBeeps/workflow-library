@@ -310,7 +310,7 @@
       el('div', { cls: 'stitle' }, [el('h3', { text: n.tl || n.label }), el('p', { cls: 'meta', text: metaText })]),
       el('div', { cls: 'tags' }, tags)]);
   }
-  const metaOf = (n, s) => [n.n ? `Template step ${n.n}` : (s && s.shared) || (n.kind === 'sub' ? 'Sub-node' : n.kind === 'if' ? 'Decision' : 'Shared error watcher'), n.app && `${n.app} · ${n.act}`].filter(Boolean).join(' · ');
+  const metaOf = (n, s) => [n.n ? `Template step ${n.n}` : (s && s.shared) || (n.kind === 'sub' ? 'Sub-node' : n.kind === 'if' ? 'Decision' : n.id === 'ew' || n.id === 'ewlog' ? 'Shared error watcher' : 'Shared workflow'), n.app && `${n.app} · ${n.act}`].filter(Boolean).join(' · ');
 
   /* A decision step: paths are [port, label] pairs in display order; taken is the port it took. */
   function branchCard(s) {

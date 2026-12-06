@@ -6,6 +6,8 @@
 
 > For customer experience teams that want leaders to hear every customer, not a sample. AI reads each helpdesk conversation every night and builds daily, weekly and monthly voice-of-customer briefs per product line, checked before they go out by email and Slack.
 
+**Try it:** [run the interactive demo](https://polishuk.net/demo/customer-pulse-briefings.html) on made-up data, in your browser.
+
 | Department | Core steps | AI steps | Human checkpoints | Add-ons | Apps |
 |---|---|---|---|---|---|
 | Customer Experience | 39 | 3 | 3 | 5 | AI by Zapier, Gmail, Google Sheets, Helpdesk, Slack, Zapier Tables |

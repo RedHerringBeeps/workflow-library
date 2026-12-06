@@ -6,6 +6,8 @@
 
 > For IT teams that want employees to help themselves without letting the knowledge base go stale. A chatbot answers from Confluence, hands unsolved chats to Jira Service Management as complete requests, and turns well-documented solved tickets into articles a person approves.
 
+**Try it:** [run the interactive demo](https://polishuk.net/demo/self-learning-it-helpdesk.html) on made-up data, in your browser.
+
 | Department | Core steps | AI steps | Human checkpoints | Add-ons | Apps |
 |---|---|---|---|---|---|
 | IT | 23 | 2 | 2 | 5 | AI by Zapier, Confluence, Jira, Jira Service Mgmt, Slack, Zapier Chatbots |

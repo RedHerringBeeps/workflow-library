@@ -4,6 +4,8 @@
  "dept": "IT",
  "tagline": "Employees get instant IT answers, and solved tickets become articles the chatbot learns from",
  "lede": "For IT teams that want employees to help themselves without letting the knowledge base go stale. A chatbot answers from Confluence, hands unsolved chats to Jira Service Management as complete requests, and turns well-documented solved tickets into articles a person approves.",
+ "demo": "demo/self-learning-it-helpdesk.html",
+ "embed": "demo/self-learning-it-helpdesk-embed.html",
  "case": {
   "problem": "Employees wait on IT for answers that are already written down somewhere, and the best fixes stay buried in closed tickets nobody reads again.",
   "steps": [

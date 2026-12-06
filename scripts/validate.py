@@ -165,12 +165,18 @@ def check_template(t, slug):
             err(f'{at}.addons.ideas[{i}]', 'effort must be S, M or L')
 
 
+EXAMPLE_EMAIL = re.compile(r'[\w.+-]+@(?:[\w-]+\.)*example(?:\.(?:com|org|net))?')
+
+
 def scan_docs():
     files = ([p for p in ROOT.rglob('*.md') if '.git' not in p.parts] + [ROOT / 'site' / 'template.html']
              + sorted(p for p in (ROOT / 'site' / 'demo').glob('*') if p.suffix in ('.html', '.js', '.css')))
     for p in files:
         if p.exists():
+            demo = p.parent.name == 'demo'
             for n, line in enumerate(p.read_text(encoding='utf-8').splitlines(), 1):
+                if demo:  # demo sample data may use addresses on the reserved example domains
+                    line = EXAMPLE_EMAIL.sub('', line)
                 scan_text(line, f'{p.relative_to(ROOT).as_posix()}:{n}', copy=False, ids=False, at_sign=False)
                 m = COPY_PATTERNS[0][1].search(line)
                 if m:

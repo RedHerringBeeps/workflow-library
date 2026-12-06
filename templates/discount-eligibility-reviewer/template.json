@@ -4,6 +4,8 @@
  "dept": "Revenue Ops",
  "tagline": "Verify discount applicants with researched evidence, then let a person make the call",
  "lede": "For revenue and billing teams running startup, education or non-profit discount programs. AI researches each applicant against your eligibility rules and recommends a decision with sources; a reviewer signs off, and the billing note or applicant request is drafted.",
+ "demo": "demo/discount-eligibility-reviewer.html",
+ "embed": "demo/discount-eligibility-reviewer-embed.html",
  "case": {
   "problem": "Discount programs for startups, schools or non-profits need someone to look up every applicant online and judge them against the rules, one at a time.",
   "steps": [

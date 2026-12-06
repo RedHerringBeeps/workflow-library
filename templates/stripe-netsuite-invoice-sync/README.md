@@ -6,6 +6,8 @@
 
 > For finance teams that bill in Stripe and keep the books in NetSuite. Each finalized invoice is matched to a customer, given the right tax lines and posted with its payment, with AI cleaning up customer names and a person handling anything unclear.
 
+**Try it:** [run the interactive demo](https://polishuk.net/demo/stripe-netsuite-invoice-sync.html) on made-up data, in your browser.
+
 | Department | Core steps | AI steps | Human checkpoints | Add-ons | Apps |
 |---|---|---|---|---|---|
 | Finance | 27 | 1 | 3 | 5 | AI by Zapier, NetSuite, Stripe, Zapier Tables |

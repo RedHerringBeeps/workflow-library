@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No inline script or style, no network calls, and Trusted Types: an HTML string sink throws instead of rendering. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Try the Customer Pulse Briefings · Workflow Library</title>
+<meta name="description" content="Pick a scenario and watch the Customer Pulse Briefings template run on a made-up support conversation: every step, decision and human checkpoint. A simulation: nothing is sent, stored or fetched.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&amp;family=Red+Hat+Text:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="demo.css?v=7">
+<script src="canvas.js?v=1" defer></script>
+<script src="customer-pulse-briefings.js?v=1" defer></script>
+</head>
+<body>
+<a class="skip" href="#scenarios">Skip to the demo</a>
+<div class="namebar"><div class="wrap"><span><b>Denis Polishuk</b> · AI Agents &amp; Business Automation Builder</span><span><a href="https://www.linkedin.com/in/denispolishuk">LinkedIn</a><a href="https://github.com/RedHerringBeeps/workflow-library">GitHub</a></span></div></div>
+
+<header class="band top">
+  <div class="wrap">
+    <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../">Workflow library</a></li><li><a href="../#customer-pulse-briefings">Customer Pulse Briefings</a></li><li aria-current="page">Interactive demo</li></ol></nav>
+    <p class="eyebrow">Customer Experience · Interactive demo</p>
+    <h1>Try the Customer Pulse Briefings</h1>
+    <p class="lede">Pick a scenario and watch the workflow run. Click any node to see what it received and returned.</p>
+    <p class="facts-line">A simulation: the AI steps are fixed rules, nothing is sent or stored, and every conversation here is made up.</p>
+  </div>
+</header>
+
+<main id="demo"></main>
+
+<footer class="band foot"><div class="wrap"><p>© 2026 Denis Polishuk · Template under CC BY 4.0, code under the MIT License</p></div></footer>
+</body>
+</html>

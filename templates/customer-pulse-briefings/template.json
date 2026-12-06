@@ -4,6 +4,8 @@
  "dept": "Customer Experience",
  "tagline": "Every support conversation read by AI, rolled into daily, weekly and monthly briefs",
  "lede": "For customer experience teams that want leaders to hear every customer, not a sample. AI reads each helpdesk conversation every night and builds daily, weekly and monthly voice-of-customer briefs per product line, checked before they go out by email and Slack.",
+ "demo": "demo/customer-pulse-briefings.html",
+ "embed": "demo/customer-pulse-briefings-embed.html",
  "case": {
   "problem": "Leaders hear about support through a small hand-read sample of conversations, so trends surface late and depend on who did the reading.",
   "steps": [

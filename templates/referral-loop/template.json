@@ -4,6 +4,8 @@
  "dept": "Recruiting",
  "tagline": "Referrers hear every candidate move in Slack, without seeing internal hiring stages",
  "lede": "For recruiting teams that want referring employees kept in the loop without extra work. Each day it checks the ATS, maps every referred candidate to a privacy-safe stage bucket and messages the referrer in Slack when something changes.",
+ "demo": "demo/referral-loop.html",
+ "embed": "demo/referral-loop-embed.html",
  "case": {
   "problem": "Employees who refer a candidate rarely hear back, so they chase recruiters for status and slowly lose faith in the referral program.",
   "steps": [

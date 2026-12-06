@@ -6,6 +6,8 @@
 
 > For revenue and billing teams running startup, education or non-profit discount programs. AI researches each applicant against your eligibility rules and recommends a decision with sources; a reviewer signs off, and the billing note or applicant request is drafted.
 
+**Try it:** [run the interactive demo](https://polishuk.net/demo/discount-eligibility-reviewer.html) on made-up data, in your browser.
+
 | Department | Core steps | AI steps | Human checkpoints | Add-ons | Apps |
 |---|---|---|---|---|---|
 | Revenue Ops | 14 | 1 | 3 | 5 | ChatGPT, Gmail, Google Sheets, Slack |
