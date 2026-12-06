@@ -3,6 +3,16 @@
 All notable changes to this library. Versions follow [Semantic Versioning](https://semver.org):
 a new template or add-on is a minor release, wording and diagram fixes are patches, and a schema change is a major release.
 
+## [1.1.0] - 2026-12-06
+
+### Added
+- Licences: CC BY 4.0 for the templates and their documentation, MIT for the scripts, site code and CI.
+- A pre-push hook that blocks a push containing a private term or failing validation.
+- The library website at polishuk.net, linked from the README.
+
+### Fixed
+- The validator masks private terms in its output and accepts newline-separated term lists.
+
 ## [1.0.0] - 2026-12-06
 
 ### Added
