@@ -1,0 +1,85 @@
+{
+ "title": "Shared building blocks",
+ "lede": "Every template logs and alerts the same way, so failures are visible in one place and every action leaves an audit record.",
+ "zaps": [
+  {
+   "name": "Log & alert (shared)",
+   "tree": {
+    "app": "Sub-Zap",
+    "action": "start_subzap",
+    "label": "Receive run details",
+    "note": "Called by any workflow with the workflow name, record ID, outcome and a link to the run.",
+    "children": [
+     {
+      "app": "Zapier Tables",
+      "action": "create_record",
+      "label": "Write audit record",
+      "note": "One row per action: workflow, record ID, outcome, who approved (if anyone) and time.",
+      "children": [
+       {
+        "kind": "branch",
+        "app": "Paths",
+        "action": "branch",
+        "label": "Did it fail?",
+        "children": [
+         {
+          "kind": "path",
+          "app": "Paths",
+          "action": "filter",
+          "label": "Failed",
+          "children": [
+           {
+            "app": "Slack",
+            "action": "channel_message",
+            "label": "Alert the owners channel",
+            "note": "Posts what failed, the record ID and links to the run and the audit row.",
+            "children": [
+             {
+              "app": "Sub-Zap",
+              "action": "return_subzap",
+              "label": "Return to caller"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "kind": "path",
+          "app": "Paths",
+          "action": "filter",
+          "label": "Succeeded",
+          "note": "No alert; the caller carries on.",
+          "children": [
+           {
+            "app": "Sub-Zap",
+            "action": "return_subzap",
+            "label": "Return to caller"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "Error watcher",
+   "tree": {
+    "app": "Zapier Manager",
+    "action": "new_zap_error",
+    "label": "Any zap errors",
+    "note": "Catches errors no workflow handled itself, across the whole account.",
+    "children": [
+     {
+      "app": "Sub-Zap",
+      "action": "call_subzap",
+      "label": "Log & alert (shared)",
+      "note": "Same audit record and alert as handled failures."
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+  "templates": [
+    "partner-inbox-agent",
+    "self-learning-it-helpdesk",
+    "customer-pulse-briefings",
+    "stripe-netsuite-invoice-sync",
+    "inbound-lead-qualifier",
+    "discount-eligibility-reviewer",
+    "hr-nudge-engine",
+    "referral-loop"
+  ]
+}
