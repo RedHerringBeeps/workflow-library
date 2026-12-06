@@ -1,0 +1,696 @@
+{
+ "slug": "referral-loop",
+ "name": "Referral Loop",
+ "dept": "Recruiting",
+ "tagline": "Referrers hear every candidate move in Slack, without seeing internal hiring stages",
+ "lede": "For recruiting teams that want referring employees kept in the loop without extra work. Each day it checks the ATS, maps every referred candidate to a privacy-safe stage bucket and messages the referrer in Slack when something changes.",
+ "case": {
+  "problem": "Employees who refer a candidate rarely hear back, so they chase recruiters for status and slowly lose faith in the referral program.",
+  "steps": [
+   "Each day, referred candidates are pulled from the ATS and mapped to safe buckets",
+   "Only new referrals and real bucket moves go on; everything else is skipped quietly",
+   "The referrer gets a Slack message, and HR is asked when an email is missing"
+  ],
+  "time": "Recruiters stop answering status questions, and HR stops chasing referrers by hand.",
+  "mistakes": "Internal stage names never reach employees, and messages go only to a verified company email.",
+  "calm": "Referrers hear about each move on their own, and any failure lands with HR along with the reason."
+ },
+ "stations": [
+  {
+   "name": "Daily check",
+   "sub": "Schedule",
+   "kind": "sys"
+  },
+  {
+   "name": "Referred candidates",
+   "sub": "ATS",
+   "kind": "sys",
+   "edge": "pull list"
+  },
+  {
+   "name": "Safe stage bucket",
+   "sub": "Formatter lookup",
+   "kind": "sys",
+   "edge": "per candidate"
+  },
+  {
+   "name": "Real changes only",
+   "sub": "Zapier Tables",
+   "kind": "sys",
+   "edge": "compare"
+  },
+  {
+   "name": "Update the referrer",
+   "sub": "Slack DM",
+   "kind": "sys",
+   "edge": "new or moved"
+  },
+  {
+   "name": "HR fixes emails",
+   "sub": "Slack",
+   "kind": "human",
+   "edge": "email missing"
+  }
+ ],
+ "decisions": [
+  [
+   "Buckets, not raw stages",
+   "Referrers see screening, interviewing, offer or closed. Internal or unrecognized stages map to hidden, so a sensitive step never reaches an employee."
+  ],
+  [
+   "Save only after delivery",
+   "The new bucket is stored only once the message goes out, so a failed message is retried on the next run instead of being lost."
+  ],
+  [
+   "Ask HR once",
+   "A flag on the candidate's row stops daily repeat requests about a missing company email, and it clears once the email is fixed."
+  ],
+  [
+   "State and history apart",
+   "One table holds each candidate's latest bucket; a separate append-only log keeps every change, message and HR request for review."
+  ]
+ ],
+ "highlights": [
+  [
+   "Unknown stages stay hidden by default",
+   "A stage newly added in the ATS shows nothing to referrers until someone maps it."
+  ],
+  [
+   "Failures reach HR with a reason",
+   "Referrers missing from Slack and failed messages go through the shared log and alert."
+  ],
+  [
+   "Halted runs never fail silently",
+   "The shared error watcher flags a stopped run, so a quiet day without updates gets noticed."
+  ],
+  [
+   "Closed referrals still get an outcome",
+   "Recently closed candidates are fetched too, so referrers hear how it ended."
+  ],
+  [
+   "No messages to the wrong person",
+   "Without a company email on file, HR verifies the referrer instead of the workflow guessing."
+  ]
+ ],
+ "zaps": [
+  {
+   "name": "Referrer updates",
+   "tree": {
+    "kind": "step",
+    "app": "Schedule",
+    "action": "everyDay",
+    "label": "Run once a day",
+    "note": "Kicks off the daily referral check.",
+    "children": [
+     {
+      "kind": "step",
+      "app": "Code",
+      "action": "run",
+      "label": "Code: pull referred candidates",
+      "note": "Reads open referrals from the ATS plus those closed within a window you set. Stops with a clear error if the ATS call fails.",
+      "children": [
+       {
+        "kind": "step",
+        "app": "Looping",
+        "action": "loop_values_line_items",
+        "label": "Go through each candidate",
+        "note": "Runs the steps below once per referred candidate.",
+        "children": [
+         {
+          "kind": "step",
+          "app": "Zapier Tables",
+          "action": "find_record",
+          "label": "Read saved bucket",
+          "note": "Looks up the candidate's last bucket and whether HR was already asked about the email.",
+          "children": [
+           {
+            "kind": "step",
+            "app": "Formatter",
+            "action": "lookup_table",
+            "label": "Translate stage to bucket",
+            "note": "Each ATS stage becomes screening, interviewing, offer or closed. Internal and unmapped stages become hidden.",
+            "children": [
+             {
+              "kind": "filter",
+              "app": "Filter",
+              "action": "filter",
+              "label": "New referral or bucket moved",
+              "note": "Lets through only first sightings and real bucket changes. Hidden buckets never pass.",
+              "children": [
+               {
+                "kind": "branch",
+                "app": "Paths",
+                "action": "branch",
+                "label": "Referrer email known?",
+                "children": [
+                 {
+                  "kind": "path",
+                  "app": "Paths",
+                  "action": "filter",
+                  "label": "Company email present",
+                  "children": [
+                   {
+                    "kind": "step",
+                    "app": "Slack",
+                    "action": "user_by_email",
+                    "label": "Match referrer in Slack",
+                    "note": "Continues even with no match, so the delivery check below can flag it.",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Code",
+                      "action": "run",
+                      "label": "Code: find role's recruiter",
+                      "note": "Reads the open role from the ATS and finds its recruiter in Slack to mention in the message.",
+                      "children": [
+                       {
+                        "kind": "step",
+                        "app": "Slack",
+                        "action": "direct_message",
+                        "label": "DM the referrer",
+                        "note": "One template for a new referral or a bucket move. Shows bucket names only and mentions the recruiter.",
+                        "children": [
+                         {
+                          "kind": "branch",
+                          "app": "Paths",
+                          "action": "branch",
+                          "label": "Message delivered?",
+                          "children": [
+                           {
+                            "kind": "path",
+                            "app": "Paths",
+                            "action": "filter",
+                            "label": "Yes",
+                            "children": [
+                             {
+                              "kind": "step",
+                              "app": "Zapier Tables",
+                              "action": "update_record",
+                              "label": "Store latest bucket",
+                              "note": "Creates or updates the candidate's row with the new bucket and clears the HR-asked flag.",
+                              "children": [
+                               {
+                                "kind": "step",
+                                "app": "Zapier Tables",
+                                "action": "create_record",
+                                "label": "Add history row",
+                                "note": "Appends candidate ID, previous and new bucket, referrer, delivery result and time. Rows are never edited."
+                               }
+                              ]
+                             }
+                            ]
+                           },
+                           {
+                            "kind": "path",
+                            "app": "Paths",
+                            "action": "filter",
+                            "label": "Failed",
+                            "note": "No Slack match for the referrer, or the message did not go through.",
+                            "children": [
+                             {
+                              "kind": "step",
+                              "app": "Sub-Zap",
+                              "action": "call_subzap",
+                              "label": "Log & alert (shared)",
+                              "note": "Tells HR what went wrong. The bucket stays unsaved, so the next run tries again."
+                             }
+                            ]
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 },
+                 {
+                  "kind": "path",
+                  "app": "Paths",
+                  "action": "filter",
+                  "label": "Company email missing",
+                  "children": [
+                   {
+                    "kind": "filter",
+                    "app": "Filter",
+                    "action": "filter",
+                    "label": "HR not yet asked",
+                    "note": "Ends here if HR already received a request for this candidate.",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Slack",
+                      "action": "direct_message",
+                      "label": "Ask HR for the email",
+                      "note": "Requests that HR add the referrer's company email in the ATS.",
+                      "human": true,
+                      "children": [
+                       {
+                        "kind": "step",
+                        "app": "Zapier Tables",
+                        "action": "update_record",
+                        "label": "Mark HR as asked",
+                        "note": "Stores the flag and date but not the bucket, so the referrer is updated once the email exists.",
+                        "children": [
+                         {
+                          "kind": "step",
+                          "app": "Zapier Tables",
+                          "action": "create_record",
+                          "label": "Add history row",
+                          "note": "Records the HR request with candidate ID and time."
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "addons": {
+  "headline": "Add-ons grow the updates into a small referral program that unsticks stalled candidates, tracks bonuses, reports program health and invites more referrals.",
+  "ideas": [
+   {
+    "title": "Stalled referral nudges and escalation",
+    "trend": "Time-in-stage SLAs with automated nudges",
+    "what": "Spots referrals that sit in one bucket past its SLA, privately nudges the recruiter once, then escalates to the hiring channel if nothing moves.",
+    "value": "Referred candidates do not go cold, which protects employee trust in the program and the hires it brings.",
+    "effort": "S"
+   },
+   {
+    "title": "Referral bonus eligibility clock",
+    "trend": "Milestone-based referral reward automation",
+    "what": "When a referral is hired, stores the eligibility date; a weekly run asks HR to approve bonuses that are due and tells the referrer.",
+    "value": "Bonuses go out on time with an approval record, avoiding missed payouts and the damage they do to trust.",
+    "effort": "M"
+   },
+   {
+    "title": "Weekly referral program scorecard",
+    "trend": "Referral value scorecards tied to recruiting ROI",
+    "what": "Code turns the history log into weekly figures such as referrals, moves, time per bucket, stalls, hires and bonus spend; AI writes a short summary for leaders.",
+    "value": "Leaders see whether referrals convert and where they stall, from data the workflow already keeps.",
+    "effort": "M"
+   },
+   {
+    "title": "Ask referrers for vouching context",
+    "trend": "Referrals as talent validation, not volume",
+    "what": "On a new referral, sends the referrer a short form; the answers land as an ATS note for the recruiter's first screen.",
+    "value": "Recruiters screen with the referrer's firsthand view, something a job board cannot supply.",
+    "effort": "S"
+   },
+   {
+    "title": "Open roles in every update",
+    "trend": "Personalized nudges that grow referral volume",
+    "what": "AI picks a couple of open roles from the ATS that fit the referrer's team and adds them to the update message.",
+    "value": "Each update becomes a prompt to refer again, right when the employee is most engaged.",
+    "effort": "M"
+   }
+  ],
+  "sources": [
+   [
+    "Gartner: referral value scorecard abstract",
+    "https://www.gartner.com/en/documents/8661461"
+   ],
+   [
+    "Zapier blog: recruiting workflow with SLA warnings",
+    "https://zapier.com/blog/hims-hers-recruiting-workflow-rex/"
+   ],
+   [
+    "Rippling recipe: task to pay referral bonus",
+    "https://rippling.com/recipes/task-to-pay-referral-bonus"
+   ],
+   [
+    "MangoApps: AI recruiting agent that nudges stalled stages",
+    "https://www.mangoapps.com/ai/agents/recruiting"
+   ],
+   [
+    "Lever: the referral advantage",
+    "https://www.lever.co/blog/the-referral-advantage-turning-employees-into-your-best-hiring-source"
+   ]
+  ],
+  "zaps": [
+   {
+    "name": "Referrer updates",
+    "tree": {
+     "kind": "step",
+     "app": "Schedule",
+     "action": "everyDay",
+     "label": "Run once a day",
+     "note": "Kicks off the daily referral check.",
+     "children": [
+      {
+       "kind": "stub",
+       "label": "Same steps as the core workflow",
+       "note": "Pull, loop, read saved bucket, translate stage, email check, match referrer and recruiter. The change filter moves into the split below.",
+       "children": [
+        {
+         "kind": "branch",
+         "app": "Paths",
+         "action": "branch",
+         "label": "What changed?",
+         "note": "Every matching path runs, so a new hire gets both the update and the bonus clock.",
+         "new": true,
+         "children": [
+          {
+           "kind": "path",
+           "app": "Paths",
+           "action": "filter",
+           "label": "New or moved bucket",
+           "new": true,
+           "children": [
+            {
+             "kind": "step",
+             "app": "AI by Zapier",
+             "action": "get_completion",
+             "label": "AI: suggest fitting open roles",
+             "note": "Structured output: a few role IDs from the open roles list that fit the referrer's team. Never makes up roles.",
+             "ai": true,
+             "new": true,
+             "children": [
+              {
+               "kind": "branch",
+               "app": "Paths",
+               "action": "branch",
+               "label": "Valid output?",
+               "new": true,
+               "children": [
+                {
+                 "kind": "path",
+                 "app": "Paths",
+                 "action": "filter",
+                 "label": "Valid",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "step",
+                   "app": "Slack",
+                   "action": "direct_message",
+                   "label": "DM update with open roles",
+                   "note": "The usual bucket update plus the suggested roles and a referral link. Still mentions the recruiter.",
+                   "new": true,
+                   "children": [
+                    {
+                     "kind": "stub",
+                     "label": "Same steps as the core workflow",
+                     "note": "Delivery check, store latest bucket, add history row, Log & alert on failure."
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "kind": "path",
+                 "app": "Paths",
+                 "action": "filter",
+                 "label": "Invalid or no match",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "stub",
+                   "label": "Same steps as the core workflow",
+                   "note": "Sends the plain bucket update without suggestions, then the same save and log steps."
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "kind": "path",
+           "app": "Paths",
+           "action": "filter",
+           "label": "First time seen",
+           "note": "No saved row exists for this candidate yet.",
+           "new": true,
+           "children": [
+            {
+             "kind": "step",
+             "app": "Slack",
+             "action": "direct_message",
+             "label": "Ask referrer for context",
+             "note": "Links a short form: how they know the candidate and where they would shine. Answers become an ATS note.",
+             "human": true,
+             "new": true
+            }
+           ]
+          },
+          {
+           "kind": "path",
+           "app": "Paths",
+           "action": "filter",
+           "label": "Moved to hired",
+           "new": true,
+           "children": [
+            {
+             "kind": "step",
+             "app": "Zapier Tables",
+             "action": "create_record",
+             "label": "Start the bonus clock",
+             "note": "Adds a bonus row: candidate, referrer, hire date, eligibility date from the policy table, status waiting.",
+             "new": true
+            }
+           ]
+          },
+          {
+           "kind": "path",
+           "app": "Paths",
+           "action": "filter",
+           "label": "Stuck past bucket SLA",
+           "note": "Days since the last move exceed the SLA you set for that bucket.",
+           "new": true,
+           "children": [
+            {
+             "kind": "branch",
+             "app": "Paths",
+             "action": "branch",
+             "label": "Recruiter already nudged?",
+             "new": true,
+             "children": [
+              {
+               "kind": "path",
+               "app": "Paths",
+               "action": "filter",
+               "label": "Not yet",
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "Slack",
+                 "action": "direct_message",
+                 "label": "Nudge the recruiter",
+                 "note": "Private message with the candidate, bucket, days waiting and ATS link. The referrer is not told.",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "step",
+                   "app": "Zapier Tables",
+                   "action": "update_record",
+                   "label": "Record nudge date",
+                   "note": "Saves the nudge date on the candidate's row; cleared when the bucket moves.",
+                   "new": true
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "kind": "path",
+               "app": "Paths",
+               "action": "filter",
+               "label": "Nudged, still stuck",
+               "note": "The grace period after the nudge has passed.",
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "Slack",
+                 "action": "channel_message",
+                 "label": "Escalate in hiring channel",
+                 "note": "Posts once with the days overdue, then sets an escalated flag so it never repeats.",
+                 "new": true
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "Bonuses and scorecard",
+    "tree": {
+     "kind": "step",
+     "app": "Schedule",
+     "action": "everyWeek",
+     "label": "Run once a week",
+     "note": "Kicks off the weekly program review.",
+     "new": true,
+     "children": [
+      {
+       "kind": "step",
+       "app": "Code",
+       "action": "run",
+       "label": "Code: compute weekly scorecard",
+       "note": "Reads the history log and bonus table: new referrals, moves, median days per bucket, stalls, hires and bonus spend.",
+       "new": true,
+       "children": [
+        {
+         "kind": "step",
+         "app": "AI by Zapier",
+         "action": "get_completion",
+         "label": "AI: summarize for leaders",
+         "note": "Three short points from the computed figures only: what improved, where referrals stall, one suggested action.",
+         "ai": true,
+         "new": true,
+         "children": [
+          {
+           "kind": "step",
+           "app": "Code",
+           "action": "run",
+           "label": "Code: verify summary figures",
+           "note": "Every number in the summary must appear in the scorecard; if not, only the plain table is posted.",
+           "new": true,
+           "children": [
+            {
+             "kind": "step",
+             "app": "Slack",
+             "action": "channel_message",
+             "label": "Share scorecard with leaders",
+             "note": "Table and summary in the recruiting leadership channel, with a link to the history log.",
+             "new": true,
+             "children": [
+              {
+               "kind": "step",
+               "app": "Zapier Tables",
+               "action": "find_record",
+               "label": "Find bonuses that are due",
+               "note": "Bonus rows past their eligibility date with status still waiting.",
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "Looping",
+                 "action": "loop_values_line_items",
+                 "label": "Go through each bonus",
+                 "note": "Runs the steps below once per due bonus.",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "step",
+                   "app": "Slack",
+                   "action": "request_approval",
+                   "label": "HR approves the payout",
+                   "note": "HR confirms both people are still employed and the policy is met before payroll hears about it.",
+                   "human": true,
+                   "new": true,
+                   "children": [
+                    {
+                     "kind": "branch",
+                     "app": "Paths",
+                     "action": "branch",
+                     "label": "Approved?",
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "path",
+                       "app": "Paths",
+                       "action": "filter",
+                       "label": "Approved",
+                       "new": true,
+                       "children": [
+                        {
+                         "kind": "step",
+                         "app": "Zapier Tables",
+                         "action": "update_record",
+                         "label": "Mark bonus approved",
+                         "note": "Sets status approved with approver and date, so the request never repeats.",
+                         "new": true,
+                         "children": [
+                          {
+                           "kind": "step",
+                           "app": "Slack",
+                           "action": "direct_message",
+                           "label": "Tell referrer bonus is coming",
+                           "note": "Thanks the referrer and says the bonus arrives with the next payroll.",
+                           "new": true,
+                           "children": [
+                            {
+                             "kind": "step",
+                             "app": "Sub-Zap",
+                             "action": "call_subzap",
+                             "label": "Log & alert (shared)",
+                             "note": "Audit record of the approval: referral, approver and time.",
+                             "new": true
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      },
+                      {
+                       "kind": "path",
+                       "app": "Paths",
+                       "action": "filter",
+                       "label": "Rejected or timed out",
+                       "new": true,
+                       "children": [
+                        {
+                         "kind": "step",
+                         "app": "Sub-Zap",
+                         "action": "call_subzap",
+                         "label": "Log & alert (shared)",
+                         "note": "Logs the outcome and alerts HR; the row stays waiting for the next weekly run.",
+                         "new": true
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
