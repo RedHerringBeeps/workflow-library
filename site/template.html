@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow Library · Denis Polishuk</title>
+<meta name="description" content="Production-grade automation templates for Finance, Sales, IT, HR, Customer Experience and Partnerships: business case, full workflow and add-ons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE an operator's portfolio: calm, exact, outcome-first; numbers carry their source
+   IDEA a library of production workflows, each opened like a Zap in the editor
+   PICTURE the real diagrams are the visuals; three states per workflow: production, hardened template, add-ons
+   COLOUR oxford band #0b1f4b; magenta = AI, blue = human checkpoint, emerald = hardened template, violet = add-ons
+   TYPE Red Hat Display 700/800 + Red Hat Text
+   LAYOUT sticky library switcher; home = hero, impact, library, featured case, how I work, foundations, contact */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#070f26);--ink:light-dark(#0b1f4b,#e8ecf6);--muted:light-dark(#4a5778,#a6b0c9);--band:#0b1f4b;--panel:light-dark(#fff,#0e1a3a);--line:light-dark(#d5dbe8,#26355e);--canvas:light-dark(#f3f5fa,#0a1430);--dot:light-dark(#cdd4e3,#1d2b54);--ai:light-dark(#e0115f,#ff5c97);--hu:light-dark(#2456d8,#7ea6ff);--new:light-dark(#0b8a5f,#3fd39b);--x:light-dark(#6b3fd6,#b49bff);--soft:light-dark(#f6f7fb,#0c1736)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.12;text-wrap:balance}
+h3{font-size:17px}
+p{margin:0}
+a{color:inherit}
+button{font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--hu);outline-offset:2px}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.eyebrow{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.top .eyebrow{color:#9fb0d6}
+.namebar{background:var(--band);color:#c6d0ea;font-size:14px;padding:14px max(5vw,16px) 0}
+.namebar .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px}
+.namebar b{color:#fff}
+.namebar a{color:#c6d0ea;text-decoration:none;margin-left:16px}
+.namebar a:hover{color:#fff}
+.switch{position:sticky;top:0;z-index:5;background:var(--band);padding:10px max(5vw,16px);border-bottom:1px solid #22356a}
+.switch .wrap{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.switch .wrap::-webkit-scrollbar{display:none}
+.switch button{flex:none;scroll-snap-align:center;min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid #2f4478;background:transparent;color:#dbe2f4;cursor:pointer;text-align:start;line-height:1.2;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.switch button small{display:block;font-size:12px;color:#9fb0d6}
+.switch button:hover{border-color:#6f86bf}
+.switch button[aria-selected=true]{background:#fff;color:#0b1f4b;border-color:#fff}
+.switch button[aria-selected=true] small{color:#4a5778}
+.swdot{width:9px;height:9px;border-radius:50%;background:hsl(var(--h) 70% 60%);flex:none}
+.top{background:var(--band);color:#fff}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end}
+h1{font-size:clamp(32px,4.4vw,54px);line-height:1.04;font-weight:800;text-wrap:balance}
+.lede{font-size:18px;max-width:60ch;color:#dbe2f4;margin-top:18px}
+.ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 20px;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid transparent;cursor:pointer}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.btn.pri{background:#fff;color:#0b1f4b}
+.btn.sec{border-color:#4a5f96;color:#fff}
+.btn.sec:hover{border-color:#fff}
+.btn.ink{background:var(--ink);color:var(--bg)}
+.figs{display:flex;flex-wrap:wrap;gap:1px;background:#2a3d6e;border:1px solid #2a3d6e;border-radius:12px;overflow:hidden;margin:0}
+.figs div{flex:1 1 9em;background:var(--band);padding:14px 16px;display:flex;flex-direction:column-reverse}
+.figs dt{font-size:13px;color:#b8c3e0;margin-top:2px}
+.figs dd{margin:0;font:700 clamp(26px,3vw,34px)/1.1 "Red Hat Display",sans-serif;white-space:nowrap}
+.figs .ai dd{color:#ff6fa3}.figs .hu dd{color:#9dbaff}.figs .x dd{color:#c9b6ff}
+.impact{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.impact div{background:var(--panel);padding:22px 20px}
+.impact b{display:block;font:800 clamp(30px,3.4vw,44px)/1 "Red Hat Display",sans-serif}
+.impact span{display:block;font-weight:700;margin-top:6px}
+.impact small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.proof{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.proof p{flex:1 1 280px;padding:14px 16px;border-radius:12px;background:var(--soft);font-size:15px}
+.proof b{font-family:"Red Hat Display",sans-serif;font-size:18px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 24px;margin-bottom:24px}
+.sec-head p{color:var(--muted);font-size:15px;max-width:60ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chips button{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:500}
+.chips button small{color:var(--muted);margin-left:6px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button[aria-pressed=true] small{color:inherit;opacity:.7}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);text-decoration:none;min-height:250px}
+.card:hover{border-color:var(--ink)}
+.card[hidden]{display:none}
+.card .cd{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.card h3{font-size:18px;line-height:1.22}
+.card .res{font-size:14px;font-weight:700;color:var(--new)}
+.card .apps{display:flex;gap:4px;margin-top:auto}
+.card .apps .badge{width:24px;height:24px;font-size:10px;border-radius:7px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.p{border-color:var(--ink);color:var(--ink)}.tag.t{border-color:var(--new);color:var(--new)}.tag.x{border-color:var(--x);color:var(--x)}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:center}
+.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}
+.stat3 div{padding:14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.stat3 b{display:block;font:800 26px/1.1 "Red Hat Display",sans-serif}
+.stat3 small{color:var(--muted);font-size:13px}
+.pss{display:grid;gap:12px}
+.pss div{padding:16px 18px;border-left:4px solid var(--line);background:var(--soft);border-radius:0 12px 12px 0}
+.pss b{display:block;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.pss div:last-child{border-left-color:var(--new)}
+.how{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;counter-reset:s}
+.how li{counter-increment:s;padding:18px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.how li::before{content:counter(s,decimal-leading-zero);display:block;font:800 24px "Red Hat Display",sans-serif;color:var(--new);margin-bottom:8px}
+.how b{display:block;font-size:16px;line-height:1.25}
+.how span{display:block;color:var(--muted);font-size:14px;margin-top:6px}
+.bg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.bg ul{margin:14px 0 0;padding-left:20px;color:var(--muted)}
+.bg li{margin:6px 0}
+.gh{display:flex;gap:16px;align-items:center;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-decoration:none;color:var(--ink)}
+.gh:hover{border-color:var(--ink)}
+.gh svg{flex:none;width:40px;height:40px;fill:currentColor}
+.gh small{display:block;color:var(--muted)}
+.closing{text-align:center}
+.closing h2{max-width:24ch;margin:0 auto}
+.closing p{color:#c6d0ea;margin:12px auto 0;max-width:56ch}
+.closing .ctas{justify-content:center}
+.case{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+.case>div{padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.case h3{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.case ol{margin:0;padding-left:20px}
+.case li{margin:4px 0}
+.gains{display:grid;gap:12px}
+.gains p{font-size:15px}
+.gains b{display:block;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--new);margin-bottom:2px}
+.route{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.route li{position:relative;padding-top:46px;text-align:center;padding-inline:6px}
+.route li::before{content:"";position:absolute;top:21px;left:0;right:0;border-top:2px solid var(--line)}
+.route li:first-child::before{left:50%}.route li:last-child::before{right:50%}
+.route .dot{position:absolute;top:12px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--panel);border:5px solid var(--ink)}
+.route .ai .dot{border-color:var(--ai)}.route .human .dot{border-color:var(--hu);border-radius:5px}
+.route b{display:block;font-size:15px;line-height:1.25}
+.route small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.route .edge{position:absolute;top:0;left:0;transform:translateX(-50%);font-size:13px;color:var(--muted);white-space:nowrap;background:var(--soft);padding:0 4px}
+.loop{position:relative;height:22px;border:2px dashed var(--line);border-top:0;border-radius:0 0 14px 14px;margin:6px calc(100% / var(--n) / 2) 0 calc((var(--to) + .5) * 100% / var(--n))}
+.loop span{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);background:var(--soft);padding:0 8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.loopline{display:none;margin:0;color:var(--muted);font-size:14px}
+.canvas-band{background:var(--soft)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;flex-wrap:wrap;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.seg button{min-height:40px;padding:6px 16px;border-radius:999px;border:0;background:none;color:var(--muted);cursor:pointer;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button.core[aria-pressed=true]{background:var(--new);color:#fff}
+.seg button.addons[aria-pressed=true]{background:var(--x);color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tabs button{font-size:15px;font-weight:500;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-align:start}
+.tabs button small{display:block;font-size:13px;color:var(--muted);font-weight:400}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button[aria-selected=true] small{color:inherit;opacity:.75}
+.note{margin:14px 0 0;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:15px}
+.note.coren{border-color:var(--new)}.note.addonsn{border-color:var(--x)}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;margin-top:16px;--c:var(--new)}
+.work.x{--c:var(--x)}
+.canvas{position:relative;height:clamp(440px,68vh,720px);overflow:auto;border:1px solid var(--line);border-radius:12px;background-color:var(--canvas);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:18px 18px}
+.canvas.short{height:auto;max-height:520px}
+.tree{display:flex;justify-content:center;min-width:100%;width:max-content;padding:28px 24px 40px}
+.col{display:flex;flex-direction:column;align-items:center}
+.v{width:2px;height:18px;background:var(--muted);opacity:.55;flex:none}
+.paths{display:flex;list-style:none;margin:0;padding:18px 0 0;position:relative}
+.paths>li{display:flex;flex-direction:column;align-items:center;position:relative;padding:0 10px}
+.paths>li::before{content:"";position:absolute;top:-18px;left:0;right:0;border-top:2px solid color-mix(in srgb,var(--muted) 55%,transparent)}
+.paths>li:first-child::before{left:50%}.paths>li:last-child::before{right:50%}.paths>li:only-child::before{display:none}
+.paths>li::after{content:"";position:absolute;top:-18px;left:50%;height:18px;border-left:2px solid color-mix(in srgb,var(--muted) 55%,transparent)}
+.plabel{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.plabel em{font-style:normal;font-weight:500;color:var(--muted);margin-left:6px}
+.plabel.new{border:1px dashed var(--c);color:var(--c)}
+.stub{width:224px;padding:10px 12px;border-radius:10px;border:2px dashed var(--line);color:var(--muted);font-size:14px;text-align:center;background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.step{position:relative;display:flex;gap:10px;align-items:center;width:224px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:start;cursor:pointer;box-shadow:0 1px 2px rgb(11 31 75/.08)}
+.step:hover{border-color:var(--muted)}
+.step[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.step.ai{border-color:var(--ai);box-shadow:inset 4px 0 0 var(--ai)}
+.step.human{border-color:var(--hu);box-shadow:inset 4px 0 0 var(--hu)}
+.step.trig{border-width:2px}
+.step.new{border-style:dashed;border-color:var(--c);background:color-mix(in srgb,var(--c) 7%,var(--panel))}
+.step .stag{position:absolute;top:-9px;right:8px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--c);color:#fff}
+.step .stag.chg{background:var(--panel);color:var(--c);border:1px solid var(--c)}
+.step.small{width:auto;padding:5px 12px;border-radius:999px;font-size:13px;color:var(--muted)}
+.step b{display:block;font-size:14px;line-height:1.25;font-weight:600}
+.step small{display:block;font-size:13px;color:var(--muted);line-height:1.3;margin-top:1px}
+.badge{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:#fff;font:700 12px "Red Hat Display",sans-serif;background:hsl(var(--h) 62% 42%)}
+.zoomer{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.zoomer button{min-width:44px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:500;cursor:pointer}
+.detail{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:18px;align-self:start;position:sticky;top:84px}
+.detail .who{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
+.detail h3{font-size:21px;line-height:1.2;margin:12px 0 4px}
+.detail p{margin:10px 0 0}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.flag{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid}
+.flag.ai{color:var(--ai)}.flag.human{color:var(--hu)}.flag.trig{color:var(--ink)}.flag.new{color:var(--c)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted);margin:12px 0 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:2px solid}
+.changes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,4vw,56px);align-items:start}
+.changes .sum{font-size:19px;line-height:1.4;margin:12px 0 18px;font-family:"Red Hat Display",sans-serif}
+.chlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}
+.chlist li{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.chlist b{display:block;font-size:15px}
+.chlist span,.chlist p{color:var(--muted);font-size:15px}
+.chlist p+p{margin-top:6px}
+.kind{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;margin-bottom:6px;border:1px solid var(--new);color:var(--new)}
+.kind.Removed{border-color:var(--muted);color:var(--muted)}.kind.Changed{border-color:var(--hu);color:var(--hu)}
+.kind.x{border-color:var(--x);color:var(--x)}
+.ideas li{border-top:3px solid var(--x)}
+.chlist .trend{font-size:13px;color:var(--x);font-weight:700;margin-top:2px}
+.src{margin-top:18px;font-size:14px;color:var(--muted)}
+.src a{color:var(--muted)}
+.cta{min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:var(--new);color:#fff;font-weight:700;cursor:pointer}
+.cta.x{background:var(--x)}
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.decs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 32px;margin-top:20px}
+.decs p{margin-top:6px;color:var(--muted)}
+.side h3{font-size:15px;margin:0 0 8px}
+blockquote{margin:0 0 26px;padding:16px 18px;border-radius:10px;background:var(--soft);font-size:16px}
+.appl{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.appl li{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:999px}
+.appl .badge{width:24px;height:24px;font-size:11px;border-radius:999px}
+.pn{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pn a{display:block;padding:14px 18px;border:1px solid var(--line);border-radius:12px;text-decoration:none;min-width:min(100%,260px)}
+.pn a:hover{border-color:var(--ink)}
+.pn small{display:block;color:var(--muted);font-size:13px}
+.pn .nx{text-align:end;margin-left:auto}
+.foot{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px}
+.foot p{max-width:80ch}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.how{grid-template-columns:repeat(2,minmax(0,1fr))}.case{grid-template-columns:1fr 1fr}.case>div:last-child{grid-column:1/-1}}
+@media(max-width:980px){.hero,.feat,.bg{grid-template-columns:1fr}.work{grid-template-columns:1fr}.detail{position:static}.changes{grid-template-columns:1fr}.impact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.route{grid-auto-flow:row;gap:0}.route li{text-align:start;padding:0 0 18px 40px}.route li::before{top:0;bottom:0;left:9px;right:auto;border-top:0;border-left:2px solid var(--line)}.route li:first-child::before{top:10px;left:9px}.route li:last-child::before{bottom:auto;height:10px;right:auto}.route .dot{top:0;left:0;margin:0}.route .edge{position:static;transform:none;display:block;background:none;padding:0;font-style:italic}.loop{display:none}.loopline{display:block}.two,.decs,.chlist,.case{grid-template-columns:1fr}.case>div:last-child{grid-column:auto}}
+@media(max-width:600px){.canvas{height:62vh}.tabs button{flex:1 1 40%}.cards,.how{grid-template-columns:1fr}.card{min-height:0}.stat3{grid-template-columns:1fr}.namebar a{margin:0 12px 0 0}}
+@media(prefers-reduced-motion:no-preference){.step{transition:transform .15s,border-color .15s}.step:active{transform:scale(.98)}.card{transition:border-color .15s,transform .15s}.card:hover{transform:translateY(-2px)}main{animation:fade .25s ease-out}@keyframes fade{from{opacity:.4}to{opacity:1}}}
+</style>
+</head>
+<body>
+<div class="namebar"><div class="wrap"><span><b>Denis Polishuk</b> · AI Agents &amp; Business Automation Builder</span><span><a id="lnk-li" href="#">LinkedIn</a><a id="lnk-gh" href="#">GitHub</a></span></div></div>
+<nav class="switch" aria-label="Workflow library"><div class="wrap" role="tablist" id="switch"></div></nav>
+<main id="view"><section class="band top"><div class="wrap"><h1>Workflow library</h1></div></section></main>
+<footer class="band foot"><div class="wrap"><p>© 2026 Denis Polishuk</p></div></footer>
+<script>
+{
+const P=/*__DATA__*/null;
+const W=P.templates,SITE=P.site||{};
+document.getElementById('lnk-li').href=SITE.linkedin||'#';document.getElementById('lnk-gh').href=SITE.github||'#';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HUE={'Gmail':4,'Slack':292,'Zapier Tables':24,'AI by Zapier':338,'ChatGPT':160,'Zapier Agents':338,'Gemini':215,'Paths':220,'Filter':30,'Formatter':200,'Looping':260,'Jira':214,'Jira Service Mgmt':206,'Confluence':222,'Storage':190,'Webhooks':12,'Schedule':45,'Code':230,'Google Sheets':140,'Google Docs':218,'Stripe':248,'NetSuite':205,'Sub-Zap':180,'Delay':38,'Zapier Chatbots':18,'Files':100,'HubSpot':16,'Helpdesk':270,'HRIS':330,'ATS':45,'Google Drive':48,'Zapier Manager':24,'Digest':300};
+const DEPT={'Partnerships':338,'IT':214,'Customer Experience':270,'Finance':205,'Sales':16,'Revenue Ops':160,'HR':292,'Recruiting':45};
+const hue=a=>HUE[a]??[...String(a)].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+const AB={'AI by Zapier':'AI','Zapier Tables':'TB','Zapier Chatbots':'CB','Zapier Agents':'AG','Jira Service Mgmt':'SM','Sub-Zap':'SZ','Zapier Manager':'ZM'};
+const ab=a=>AB[a]||String(a).replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase().padEnd(2,String(a)[1]||'');
+const badge=a=>a?`<span class="badge" style="--h:${hue(a)}" title="${esc(a)}" aria-hidden="true">${esc(ab(a))}</span>`:'';
+const view=document.getElementById('view');
+const count=(t,f)=>(f(t)?1:0)+(t.children||[]).reduce((s,c)=>s+count(c,f),0);
+const GH='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
+
+/* ---------- canvas component ---------- */
+function canvas(host,zaps,opts){
+  let flat=[],num=0,cur=0,z=1;
+  const mode=opts.mode||'built';
+  host.innerHTML=`<div class="tabs" role="tablist"></div>${opts.note?`<p class="note ${mode==='core'?'coren':mode==='addons'?'addonsn':''}">${esc(opts.note)}</p>`:''}
+  <div class="work ${mode==='addons'?'x':''}"><div><div class="canvas ${opts.short?'short':''}" role="tabpanel"><div class="tree"></div></div>
+  <div class="zoomer"><button data-z="-1" aria-label="Zoom out">−</button><button data-z="0">Fit</button><button data-z="1" aria-label="Zoom in">+</button></div></div>
+  <aside class="detail" aria-live="polite"></aside></div>`;
+  const tabs=host.querySelector('.tabs'),cv=host.querySelector('.canvas'),tree=host.querySelector('.tree'),det=host.querySelector('.detail');
+  const word=mode==='addons'?'Add-on':'Added';
+  const card=n=>{
+    const i=flat.length-1,cls=['step',n.ai?'ai':'',n.human?'human':'',n.trigger?'trig':'',n.kind==='branch'?'small':'',n.new?'new':''].join(' ');
+    const tag=n.new?`<span class="stag">${word}</span>`:'';
+    if(n.kind==='branch')return `<button class="${cls}" data-i="${i}" aria-pressed="false">${tag}${esc(n.label)}</button>`;
+    return `<button class="${cls}" data-i="${i}" aria-pressed="false">${tag}${badge(n.app)}<span><b>${num}. ${esc(n.label)}</b><small>${esc(n.app)}${n.act?' · '+esc(n.act):''}</small></span></button>`;
+  };
+  const chain=n=>{
+    let h='';
+    if(n.kind==='path')h+=`<span class="plabel ${n.new?'new':''}">${esc(n.label)}${n.similar?`<em>${esc(n.similar)}</em>`:''}</span>`;
+    else if(n.kind==='stub')h+=`<div class="stub">${esc(n.label)}</div>`;
+    else{flat.push(n);if(n.kind!=='branch')num++;h+=card(n);}
+    const ch=n.children||[];
+    if(!ch.length)return h;
+    if(ch[0].kind==='path'||ch.length>1)return h+`<span class="v"></span><ul class="paths">${ch.map(c=>`<li>${chain(c)}</li>`).join('')}</ul>`;
+    return h+`<span class="v"></span>`+chain(ch[0]);
+  };
+  const show=i=>{
+    const n=flat[i];if(!n)return;
+    for(const b of tree.querySelectorAll('.step'))b.setAttribute('aria-pressed',b.dataset.i==i?'true':'false');
+    const f=[n.trigger?'<span class="flag trig">Trigger</span>':'',n.new?'<span class="flag new">Add-on</span>':'',n.ai?'<span class="flag ai">AI step</span>':'',n.human?'<span class="flag human">Human checkpoint</span>':''].join('');
+    det.innerHTML=`<div class="who">${badge(n.app)}<span>${esc(n.app)}${n.act?' · '+esc(n.act):''}</span></div><h3>${esc(n.label)}</h3>${f?`<div class="flags">${f}</div>`:''}${n.note?`<p>${esc(n.note)}</p>`:''}`;
+  };
+  const setZoom=v=>{z=Math.max(.4,Math.min(1.2,v));tree.style.zoom=z;};
+  const fit=()=>{tree.style.zoom=1;const w=tree.scrollWidth,c=cv.clientWidth;setZoom(w>c?Math.max(.7,c/w):1);};
+  const open=k=>{
+    cur=k;flat=[];num=0;const Z=zaps[k];if(Z.tree.kind!=='stub')Z.tree.trigger=true;
+    tree.innerHTML=`<div class="col">${chain(Z.tree)}</div>`;
+    for(const b of tabs.children)b.setAttribute('aria-selected',b.dataset.k==k?'true':'false');
+    fit();cv.scrollTop=0;cv.scrollLeft=(cv.scrollWidth-cv.clientWidth)/2;show(0);
+  };
+  const real=Z=>{let s=0,a=0;(function w(n){if(!['path','stub','branch'].includes(n.kind)&&(mode!=='addons'||n.new))s++;if(n.ai&&(mode!=='addons'||n.new))a++;(n.children||[]).forEach(w);})(Z.tree);return [s,a];};
+  const meta=Z=>{const [s,a]=real(Z);return mode==='addons'?`${s} add-on steps`:opts.shared?'shared building block':`${s} steps${a?` · ${a} AI`:''}`;};
+  tabs.innerHTML=zaps.map((Z,k)=>`<button role="tab" data-k="${k}" aria-selected="false">${esc(Z.name)}<small>${meta(Z)}</small></button>`).join('');
+  tabs.onclick=e=>{const b=e.target.closest('button');if(b)open(+b.dataset.k);};
+  tabs.onkeydown=e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const k=(cur+(e.key==='ArrowRight'?1:-1)+zaps.length)%zaps.length;open(k);tabs.children[k].focus();};
+  tree.onclick=e=>{const b=e.target.closest('.step');if(b)show(+b.dataset.i);};
+  host.querySelector('.zoomer').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=+b.dataset.z;d?setZoom(z+d*.1):fit();};
+  open(0);
+}
+
+/* ---------- switcher ---------- */
+const sw=document.getElementById('switch');
+sw.innerHTML=`<button role="tab" data-r="library"><span>Library<small>All ${W.length} templates</small></span></button>`+W.map(d=>`<button role="tab" data-r="${esc(d.slug)}"><span class="swdot" style="--h:${DEPT[d.dept]??200}"></span><span>${esc(d.name)}<small>${esc(d.dept)}</small></span></button>`).join('');
+sw.onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.r);};
+sw.onkeydown=e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const bs=[...sw.children],i=bs.findIndex(b=>b.getAttribute('aria-selected')==='true');const n=bs[(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length];n.focus();go(n.dataset.r);};
+const go=r=>{if(location.hash.slice(1)!==r)location.hash=r;else route();};
+
+/* ---------- library (home) ---------- */
+let filt='All';
+function home(){
+  const groups=['All',...new Set(W.map(d=>d.dept))];
+  const n=g=>g==='All'?W.length:W.filter(d=>d.dept===g).length;
+  const tot=k=>W.reduce((s,d)=>s+d.stats[k],0);
+  const fe=W.find(d=>d.slug==='inbound-lead-qualifier')||W[0];
+  view.innerHTML=`<section class="band top"><div class="wrap hero"><div><p class="eyebrow">Workflow template library</p><h1>Production-grade automation templates for the teams that run a company</h1><p class="lede">${['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'][W.length]||W.length} workflow templates for ${groups.slice(1).join(', ').replace(/, ([^,]*)$/,' and $1')}. Each one comes with its business case, the full Zapier workflow with error handling, an audit trail and human checkpoints, and the add-ons worth investing in next.</p>
+  <div class="ctas"><button class="btn pri" id="browse">Browse the library</button><a class="btn sec" href="${esc(SITE.github||'#')}">${GH} Templates on GitHub</a></div></div>
+  <dl class="figs"><div><dt>templates</dt><dd>${W.length}</dd></div><div><dt>departments</dt><dd>${groups.length-1}</dd></div><div class="ai"><dt>AI steps</dt><dd>${tot('ai')}</dd></div><div class="hu"><dt>human checkpoints</dt><dd>${tot('human')}</dd></div><div class="x"><dt>add-ons</dt><dd>${tot('addons')}</dd></div></dl></div></section>
+
+  <section class="band"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">What every template includes</p><h2>Built to run, not just to demo</h2></div><p>The same standard applies to every workflow in the library.</p></div>
+  <div class="impact"><div><b>Errors</b><span>never fail silently</span><small>Risky steps check their result and alert the owners with a link to the run.</small></div><div><b>Audit</b><span>trail on every action</span><small>One shared log records what ran, for which record, and who approved it.</small></div><div><b>AI</b><span>output checked</span><small>Structured output is validated; anything unsure goes to a person.</small></div><div><b>People</b><span>in the loop</span><small>Approvals where money, customers or employees are affected.</small></div></div></div></section>
+
+  <section class="band canvas-band" id="grid"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">The library</p><h2>Pick a department, open a template</h2></div><p>Every card opens the full workflow diagram, the business case and the add-ons.</p></div>
+  <div class="chips" role="group" aria-label="Filter by department">${groups.map(g=>`<button data-g="${esc(g)}" aria-pressed="${g===filt}">${esc(g)}<small>${n(g)}</small></button>`).join('')}</div>
+  <div class="cards">${W.map(d=>`<a class="card" href="#${esc(d.slug)}" data-g="${esc(d.dept)}"><span class="cd"><span class="swdot" style="--h:${DEPT[d.dept]??200}"></span>${esc(d.dept)}</span><h3>${esc(d.name)}</h3><p style="color:var(--muted);font-size:15px">${esc(d.tagline)}</p><span class="tags"><span class="tag t">${d.stats.steps} steps</span>${d.stats.human?`<span class="tag p">${d.stats.human} human checkpoint${d.stats.human>1?'s':''}</span>`:''}<span class="tag x">+${d.stats.addons} add-ons</span></span><span class="apps">${d.stats.apps.slice(0,6).map(badge).join('')}</span></a>`).join('')}</div></div></section>
+
+  ${fe?`<section class="band"><div class="wrap feat"><div><p class="eyebrow">Featured template · ${esc(fe.dept)}</p><h2>${esc(fe.name)}</h2><p style="color:var(--muted);margin-top:10px;font-size:17px">${esc(fe.tagline)}</p><div class="stat3"><div><b>${fe.stats.steps}</b><small>steps across ${fe.stats.zaps} zaps</small></div><div><b>${fe.stats.ai}</b><small>AI step${fe.stats.ai===1?'':'s'}</small></div><div><b>${fe.stats.addons}</b><small>add-ons</small></div></div><a class="btn ink" href="#${esc(fe.slug)}">Open the template</a></div>
+  <div class="pss"><div><b>Problem</b>${esc(fe.case.problem)}</div><div><b>Solution</b>${esc(fe.case.steps.join('. '))}.</div><div><b>Result</b>${esc(fe.case.mistakes)} ${esc(fe.case.calm)}</div></div></div></section>`:''}
+
+  <section class="band" style="border-top:1px solid var(--line)"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">How I work</p><h2>Process first, tools second</h2></div><p>The same five steps behind every template, run with the people who own the process.</p></div>
+  <ol class="how"><li><b>Map the process with its owners</b><span>Sessions with the people doing the work to find where the hours really go.</span></li><li><b>Prioritize by hours and risk</b><span>Business need and time saved decide what gets built first.</span></li><li><b>Design for failure</b><span>Alerts, an audit trail, checked AI output and a person where the risk calls for one.</span></li><li><b>Ship an MVP, then harden it</b><span>Real users early, with the edge cases fixed before it scales.</span></li><li><b>Hand over and measure</b><span>Documented hand-over, then adoption and time saved tracked per workflow.</span></li></ol></div></section>
+
+  <section class="band canvas-band"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Foundations</p><h2>${esc(P.shared.title)}</h2></div><p>${esc(P.shared.lede)}</p></div><div id="sh"></div></div></section>
+
+  <section class="band"><div class="wrap bg"><div><p class="eyebrow">About</p><h2>14 years across IT, security and automation</h2><p style="color:var(--muted);margin-top:12px">I design automation the way an IT and security team would want it run: who can see what, what happens when a step fails, and who signs off. Four of those years were spent owning a company-wide automation platform used by every department.</p><ul><li>AI agents and LLM workflows with human checkpoints</li><li>Process mapping with the teams that own the work</li><li>Security-first design and AI governance</li></ul></div>
+  <a class="gh" href="${esc(SITE.github||'#')}">${GH}<span><b>The whole library is on GitHub</b><small>Every template's data, generated docs and diagrams, with full version history.</small></span></a></div></section>
+
+  <section class="band top closing"><div class="wrap"><h2>Which team loses the most hours to copy and paste?</h2><p>Let's map that process together and find what's worth automating first.</p><div class="ctas"><a class="btn pri" href="${esc(SITE.linkedin||'#')}">Message me on LinkedIn</a><a class="btn sec" href="${esc(SITE.github||'#')}">Browse on GitHub</a></div></div></section>`;
+  const cs=view.querySelector('.chips'),cards=[...view.querySelectorAll('.card')];
+  const apply=()=>{for(const c of cards)c.hidden=filt!=='All'&&c.dataset.g!==filt;for(const b of cs.children)b.setAttribute('aria-pressed',b.dataset.g===filt?'true':'false');};
+  cs.onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.g;apply();};
+  apply();
+  document.getElementById('browse').onclick=()=>document.getElementById('grid').scrollIntoView({behavior:'smooth'});
+  canvas(document.getElementById('sh'),P.shared.zaps,{mode:'core',short:true,shared:true});
+}
+
+/* ---------- template page ---------- */
+let ver={};
+const NOTE={core:'The full workflow, with error handling, an audit trail, checked AI output and human checkpoints. Click any step for details.',
+  addons:'Optional add-ons worth investing in, built on the core workflow. Dashed violet steps are the add-ons.'};
+function workflow(D){
+  const S=D.stats,C=D.case;
+  const figs=[[S.steps,'steps',''],[S.zaps,S.zaps===1?'zap':'zaps',''],[S.ai,S.ai===1?'AI step':'AI steps','ai'],[S.human,S.human===1?'human checkpoint':'human checkpoints','hu'],[S.addons,'add-ons','x']];
+  const st=D.stations,last=st[st.length-1],to=last.loopTo||0,i=W.indexOf(D),prev=W[(i-1+W.length)%W.length],next=W[(i+1)%W.length],A=D.addons||{};
+  view.innerHTML=`<section class="band top"><div class="wrap hero"><div><p class="eyebrow">${esc(D.dept)} · Template</p><h1>${esc(D.name)}</h1><p class="lede" style="font-size:21px;color:#fff;font-family:'Red Hat Display',sans-serif;font-weight:600">${esc(D.tagline)}</p><p class="lede">${esc(D.lede)}</p></div><dl class="figs">${figs.map(f=>`<div class="${f[2]}"><dt>${esc(f[1])}</dt><dd>${esc(f[0])}</dd></div>`).join('')}</dl></div></section>
+  <section class="band"><div class="wrap"><p class="eyebrow">The business case</p><div class="case"><div><h3>The problem</h3><p>${esc(C.problem)}</p></div><div><h3>What it does</h3><ol>${C.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div><div class="gains">${C.time?`<p><b>Time back</b>${esc(C.time)}</p>`:''}<p><b>Mistakes avoided</b>${esc(C.mistakes)}</p><p><b>Peace of mind</b>${esc(C.calm)}</p></div></div></div></section>
+  <section class="band canvas-band" style="padding-block:32px 44px"><div class="wrap"><div class="sec-head" style="margin-bottom:16px"><h2 style="font-size:20px">How it fits together</h2><p><span style="color:var(--ai)">●</span> AI &nbsp; <span style="color:var(--hu)">■</span> human checkpoint</p></div>
+  <ol class="route">${st.map((s,k)=>`<li class="${esc(s.kind)}">${k&&s.edge?`<span class="edge">${esc(s.edge)}</span>`:''}<span class="dot"></span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small></li>`).join('')}</ol>
+  ${last.loop?`<div class="loop" style="--n:${st.length};--to:${to}"><span>back to ${esc(st[to].name)}: ${esc(last.loop)}</span></div><p class="loopline">↺ Loops back to ${esc(st[to].name)}: ${esc(last.loop)}</p>`:''}</div></section>
+  <section class="band" id="zaps"><div class="wrap"><div class="ctl"><h2>Inside the workflow</h2><div class="seg" role="group" aria-label="View"><button class="core" data-v="core">Core workflow</button>${A.zaps&&A.zaps.length?'<button class="addons" data-v="addons">Add-ons</button>':''}</div></div>
+  <div id="cvs"></div><p class="legend"><span><i style="border-color:var(--ai)"></i>AI step</span><span><i style="border-color:var(--hu)"></i>Human checkpoint</span><span id="lg"></span></p></div></section>
+  <section class="band canvas-band"><div class="wrap changes"><div><p class="eyebrow">Production-grade</p><h2>What makes it safe to run</h2><p class="sum">Every template is designed to fail loudly, leave an audit trail and keep a person in charge of the decisions that matter.</p></div><ul class="chlist">${D.highlights.map(c=>`<li><b>${esc(c[0])}</b><span>${esc(c[1])}</span></li>`).join('')}</ul></div></section>
+  ${A.ideas&&A.ideas.length?`<section class="band"><div class="wrap changes"><div><p class="eyebrow">Add-ons</p><h2>Worth investing in next</h2><p class="sum">${esc(A.headline)}</p>${A.zaps&&A.zaps.length?'<button class="cta x" data-see="addons">Show the add-ons</button>':''}${(A.sources||[]).length?`<p class="src">Trend sources: ${A.sources.map(s=>`<a href="${esc(s[1])}" rel="noopener" target="_blank">${esc(s[0])}</a>`).join(' · ')}</p>`:''}</div><ul class="chlist ideas">${A.ideas.map(x=>`<li><span class="kind x">Effort ${esc(x.effort)}</span><b>${esc(x.title)}</b><p class="trend">${esc(x.trend)}</p><p>${esc(x.what)}</p><p><strong style="color:var(--ink)">Value:</strong> ${esc(x.value)}</p></li>`).join('')}</ul></div></section>`:''}
+  <section class="band" style="border-top:1px solid var(--line)"><div class="wrap two"><div><h2>Design decisions</h2><div class="decs">${D.decisions.map(d=>`<div><h3>${esc(d[0])}</h3><p>${esc(d[1])}</p></div>`).join('')}</div></div>
+  <div class="side"><h3>Apps used</h3><ul class="appl">${S.apps.map(a=>`<li>${badge(a)}${esc(a)}</li>`).join('')}</ul><p style="color:var(--muted);font-size:14px;margin-top:16px">Swap in the equivalent app your team already uses: the logic stays the same.</p></div></div></section>
+  <section class="band" style="padding-top:0"><div class="wrap pn"><a href="#${esc(prev.slug)}"><small>Previous</small>${esc(prev.name)}</a><a class="nx" href="#${esc(next.slug)}"><small>Next</small>${esc(next.name)}</a></div></section>`;
+  const setV=v=>{
+    ver[D.slug]=v;
+    for(const b of view.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false');
+    canvas(document.getElementById('cvs'),v==='addons'?A.zaps:D.zaps,{mode:v,note:NOTE[v]});
+    document.getElementById('lg').innerHTML=v==='addons'?'<i style="border-color:var(--x);border-style:dashed"></i>Add-on':'';
+  };
+  view.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setV(b.dataset.v);});
+  for(const b of view.querySelectorAll('[data-see]'))b.addEventListener('click',()=>{setV(b.dataset.see);document.getElementById('zaps').scrollIntoView({behavior:'smooth'});});
+  setV(ver[D.slug]||'core');
+}
+
+function route(){
+  const r=location.hash.slice(1),D=W.find(d=>d.slug===r);
+  for(const b of sw.children){const on=b.dataset.r===(D?D.slug:'library');b.setAttribute('aria-selected',on?'true':'false');if(on)b.scrollIntoView({block:'nearest',inline:'center'});}
+  if(D){document.title=D.name+' · Workflow Library';workflow(D);}else{document.title='Workflow Library · Denis Polishuk';home();}
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
