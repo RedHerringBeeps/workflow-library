@@ -145,10 +145,13 @@ Outcome title: at most 6 words. Text: at most 30 words, saying what happened and
 
 **Template page order** (applied in the simplification phase):
 
-1. The demo canvas with the scenarios, first, under a slim title.
-2. "What it does": one or two plain sentences (the `summary` field, at most 45 words).
-3. "Built safely": exactly three one-line bullets (the `safety` field, at most 14 words each), always these three in this order: **Human approval**, **Error alerts**, **Audit trail**. Each says concretely what happens in this workflow.
+1. A slim title band: department, template name, then "What it does": one or two plain sentences (the `summary` field, at most 45 words).
+2. The demo canvas with the scenarios.
+3. "Built safely": exactly three one-line bullets (the `safety` field, at most 14 words each), always these three in this order: **Human approval**, **Error alerts**, **Audit trail**. Each says concretely what happens in this workflow. Three across on wide screens, stacked on narrow ones.
 4. Details: closed by default, holding everything else.
+5. Previous and next.
+
+**Moving between templates.** The sticky header has no horizontal scrolling. It holds "All templates" (the library), a switcher button showing the current template and its department, and previous and next buttons with the neighbouring names (arrows only below 1000 px). The switcher opens a menu of all templates, each labelled with its department, plus "All templates". It is a disclosure of plain links, not inputs: `aria-expanded` on the button, arrow keys, Home and End move through the links, Escape closes and returns focus to the button, and clicking or tabbing away closes it. Links are `#slug` hashes, so the URL stays the source of truth. On phones the menu spans the full width, with tap targets of at least 56 px.
 
 **Word budget.** 150 to 250 visible words on the template page before Details is opened, counting the page text and the demo frame. The page text itself (title, caption, summary, safety, Details label, previous and next) should stay around 120 words. The demo frame should stay around 150: keep node labels short and the record line brief. In the frame, sticky notes and node subtitles are hidden and step details open only on click; the engine handles this.
 
