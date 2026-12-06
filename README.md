@@ -4,7 +4,7 @@
 
 **Production-grade automation templates for the teams that run a company:** Customer Experience, Finance, HR, IT, Partnerships, Recruiting, Revenue Ops, Sales.
 
-Each template is an original design: the business case, the full Zapier workflow with error handling, an audit trail, checked AI output and human checkpoints where the risk calls for them, plus add-ons worth investing in next. Browse them right here.
+Each template is an original design: the business case, the full Zapier workflow with error handling, an audit trail, checked AI output and human checkpoints where the risk calls for them, plus add-ons worth investing in next. Browse them on the [website](https://polishuk.net) or right here.
 
 ## Templates
 
