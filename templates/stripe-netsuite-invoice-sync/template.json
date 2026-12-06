@@ -1,0 +1,881 @@
+{
+  "slug": "stripe-netsuite-invoice-sync",
+  "name": "Stripe to NetSuite Invoice Sync",
+  "dept": "Finance",
+  "tagline": "Stripe invoices and payments post to NetSuite on their own, reconciled every morning",
+  "lede": "For finance teams that bill in Stripe and keep the books in NetSuite. Each finalized invoice is matched to a customer, given the right tax lines and posted with its payment, with AI cleaning up customer names and a person handling anything unclear.",
+  "case": {
+    "problem": "Finance teams that bill in Stripe but close the books in an ERP often re-key invoices by hand, which is slow, error-prone and hard to audit.",
+    "steps": [
+      "Each finalized Stripe invoice is matched to a NetSuite customer, or a new one is created",
+      "AI splits and cleans customer names; tax lines follow regional rules from a settings table",
+      "The invoice and payment post to NetSuite, and a daily check reconciles both systems"
+    ],
+    "time": "Finance stops keying invoices and only handles the exceptions the queue surfaces.",
+    "mistakes": "External IDs block duplicate postings, validated AI output keeps garbled names out, and reconciliation flags missing or mismatched records.",
+    "calm": "Every failure lands in a single queue with a Slack alert, and a clean reconciliation run confirms quiet days were checked."
+  },
+  "stations": [
+    {
+      "name": "Invoice finalized",
+      "sub": "Stripe",
+      "kind": "sys"
+    },
+    {
+      "name": "Match customer",
+      "sub": "NetSuite",
+      "kind": "sys",
+      "edge": "lookup"
+    },
+    {
+      "name": "Clean up name",
+      "sub": "AI by Zapier",
+      "kind": "ai",
+      "edge": "if new"
+    },
+    {
+      "name": "Post invoice and payment",
+      "sub": "NetSuite sub-Zap",
+      "kind": "sys",
+      "edge": "queued call"
+    },
+    {
+      "name": "Reconcile daily",
+      "sub": "Schedule, Code",
+      "kind": "sys",
+      "edge": "next morning"
+    },
+    {
+      "name": "Resolve exceptions",
+      "sub": "Exception queue",
+      "kind": "human",
+      "edge": "gaps, failures",
+      "loop": "fix and rerun",
+      "loopTo": 0
+    }
+  ],
+  "decisions": [
+    [
+      "Clean names before the ERP",
+      "Billing names arrive as one free-text field, but the ERP wants clean first and last names. An AI step returns them as structured output, and anything it is unsure about goes to a person instead of posting."
+    ],
+    [
+      "Pace every ERP call",
+      "A single delay queue sits in front of the first NetSuite request, so a burst of finalized invoices never trips the API rate limit."
+    ],
+    [
+      "Settings live in a table",
+      "Item IDs, tax codes and rates sit in a table finance can edit, so tax rules by region change without anyone opening the zap."
+    ],
+    [
+      "Rerun without double posting",
+      "Every invoice and payment carries its Stripe ID as the NetSuite external ID, so fixing a problem and rerunning never creates a duplicate."
+    ]
+  ],
+  "highlights": [
+    [
+      "Idempotent posting with external IDs",
+      "A rerun after a fix finds the same record rather than posting a second invoice."
+    ],
+    [
+      "Validated AI with human fallback",
+      "Structured name output is checked before use; unsure results wait in a queue for a person."
+    ],
+    [
+      "Exception queue, not silent stops",
+      "ERP errors, unreadable names and reconciliation gaps land in one table with the reason and source IDs."
+    ],
+    [
+      "Sync ledger for audit",
+      "Each run records Stripe and NetSuite invoice and payment IDs, so any entry traces back to its source."
+    ],
+    [
+      "Daily reconciliation catches stragglers",
+      "Each morning compares Stripe with NetSuite and logs a clean run, so a quiet day is visibly checked."
+    ],
+    [
+      "Shared logging and alerts",
+      "One Log & alert Sub-Zap writes the audit record and posts to Slack when something fails."
+    ]
+  ],
+  "zaps": [
+    {
+      "name": "Invoice intake",
+      "tree": {
+        "kind": "step",
+        "app": "Stripe",
+        "action": "new_invoice_v2",
+        "label": "Stripe invoice finalized",
+        "children": [
+          {
+            "kind": "step",
+            "app": "Formatter",
+            "action": "datetime_line_item",
+            "label": "Shape dates and currency",
+            "note": "Service period, billing month and currency code, converted into the formats NetSuite expects.",
+            "children": [
+              {
+                "kind": "step",
+                "app": "Delay",
+                "action": "delay_queue",
+                "label": "Wait in request queue",
+                "note": "One queue ahead of the first NetSuite call spaces out every request in the run to respect API rate limits.",
+                "children": [
+                  {
+                    "kind": "step",
+                    "app": "NetSuite",
+                    "action": "find_record",
+                    "label": "Look up customer record",
+                    "children": [
+                      {
+                        "kind": "step",
+                        "app": "Stripe",
+                        "action": "find_charge",
+                        "label": "Get billing country from charge",
+                        "children": [
+                          {
+                            "kind": "branch",
+                            "app": "Paths",
+                            "action": "branch",
+                            "label": "Customer on file?",
+                            "children": [
+                              {
+                                "kind": "path",
+                                "app": "Paths",
+                                "action": "filter",
+                                "label": "Not found",
+                                "children": [
+                                  {
+                                    "kind": "step",
+                                    "app": "AI by Zapier",
+                                    "action": "get_completion",
+                                    "label": "AI: split and clean name",
+                                    "note": "Structured output: first name, last name and a name-found flag, split from the free-text billing name.",
+                                    "ai": true,
+                                    "children": [
+                                      {
+                                        "kind": "branch",
+                                        "app": "Paths",
+                                        "action": "branch",
+                                        "label": "Valid output?",
+                                        "children": [
+                                          {
+                                            "kind": "path",
+                                            "app": "Paths",
+                                            "action": "filter",
+                                            "label": "Valid",
+                                            "note": "Name found and both fields filled.",
+                                            "children": [
+                                              {
+                                                "kind": "step",
+                                                "app": "NetSuite",
+                                                "action": "upsert_record_v2",
+                                                "label": "Add the new customer",
+                                                "children": [
+                                                  {
+                                                    "kind": "branch",
+                                                    "app": "Paths",
+                                                    "action": "branch",
+                                                    "label": "Succeeded?",
+                                                    "children": [
+                                                      {
+                                                        "kind": "path",
+                                                        "app": "Paths",
+                                                        "action": "filter",
+                                                        "label": "Yes",
+                                                        "children": [
+                                                          {
+                                                            "kind": "step",
+                                                            "app": "Sub-Zap",
+                                                            "action": "call_subzap",
+                                                            "label": "Run invoice and payment sub-Zap",
+                                                            "note": "Passes the customer, invoice details and billing country; tax is worked out inside the sub-Zap."
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "kind": "path",
+                                                        "app": "Paths",
+                                                        "action": "filter",
+                                                        "label": "Failed",
+                                                        "children": [
+                                                          {
+                                                            "kind": "stub",
+                                                            "label": "Exception queue and alert, below"
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "kind": "path",
+                                            "app": "Paths",
+                                            "action": "filter",
+                                            "label": "Invalid or unsure",
+                                            "children": [
+                                              {
+                                                "kind": "step",
+                                                "app": "Zapier Tables",
+                                                "action": "create_record",
+                                                "label": "Send to exception queue",
+                                                "note": "Stores the Stripe invoice ID, the reason and the raw name. A person fixes the name and reruns.",
+                                                "human": true,
+                                                "children": [
+                                                  {
+                                                    "kind": "step",
+                                                    "app": "Sub-Zap",
+                                                    "action": "call_subzap",
+                                                    "label": "Log & alert (shared)",
+                                                    "note": "Outcome \"needs review\", linking to the queue row."
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "path",
+                                "app": "Paths",
+                                "action": "filter",
+                                "label": "Found",
+                                "children": [
+                                  {
+                                    "kind": "step",
+                                    "app": "Sub-Zap",
+                                    "action": "call_subzap",
+                                    "label": "Run invoice and payment sub-Zap",
+                                    "note": "The same single call, with the matched customer."
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Invoice and payment sub-Zap",
+      "tree": {
+        "kind": "step",
+        "app": "Sub-Zap",
+        "action": "start_subzap",
+        "label": "Receive invoice details",
+        "note": "Posting logic kept in one place and called from every customer path.",
+        "children": [
+          {
+            "kind": "step",
+            "app": "Zapier Tables",
+            "action": "find_record",
+            "label": "Look up item and tax settings",
+            "note": "Item IDs, tax codes and rates live in a settings table finance can edit, never hardcoded in steps.",
+            "children": [
+              {
+                "kind": "step",
+                "app": "Code",
+                "action": "run",
+                "label": "Code: build invoice lines",
+                "note": "Applies the tax rule for the billing region, computes net-of-tax amounts and adds a discount line only when needed.",
+                "children": [
+                  {
+                    "kind": "step",
+                    "app": "NetSuite",
+                    "action": "upsert_record_v2",
+                    "label": "Post invoice to NetSuite",
+                    "note": "Handles one or two lines in a single step. The Stripe ID becomes the external ID, so reruns cannot duplicate it.",
+                    "children": [
+                      {
+                        "kind": "branch",
+                        "app": "Paths",
+                        "action": "branch",
+                        "label": "Succeeded?",
+                        "children": [
+                          {
+                            "kind": "path",
+                            "app": "Paths",
+                            "action": "filter",
+                            "label": "Yes",
+                            "children": [
+                              {
+                                "kind": "step",
+                                "app": "NetSuite",
+                                "action": "upsert_record_v2",
+                                "label": "Record payment against invoice",
+                                "note": "Applies the Stripe payment to the posted invoice, keyed to the Stripe payment ID.",
+                                "children": [
+                                  {
+                                    "kind": "branch",
+                                    "app": "Paths",
+                                    "action": "branch",
+                                    "label": "Succeeded?",
+                                    "children": [
+                                      {
+                                        "kind": "path",
+                                        "app": "Paths",
+                                        "action": "filter",
+                                        "label": "Yes",
+                                        "children": [
+                                          {
+                                            "kind": "step",
+                                            "app": "Zapier Tables",
+                                            "action": "create_record",
+                                            "label": "Add row to sync ledger",
+                                            "note": "Stripe and NetSuite invoice and payment IDs, amount, tax treatment and time.",
+                                            "children": [
+                                              {
+                                                "kind": "step",
+                                                "app": "Sub-Zap",
+                                                "action": "return_subzap",
+                                                "label": "Hand results back",
+                                                "note": "Returns the NetSuite IDs and the outcome to the calling zap."
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "kind": "path",
+                                        "app": "Paths",
+                                        "action": "filter",
+                                        "label": "Failed",
+                                        "children": [
+                                          {
+                                            "kind": "stub",
+                                            "label": "Exception queue and alert, below"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "path",
+                            "app": "Paths",
+                            "action": "filter",
+                            "label": "Failed",
+                            "children": [
+                              {
+                                "kind": "step",
+                                "app": "Zapier Tables",
+                                "action": "create_record",
+                                "label": "Send to exception queue",
+                                "note": "Stores the Stripe IDs and the NetSuite error. A person fixes the cause and reruns; external IDs prevent duplicates.",
+                                "human": true,
+                                "children": [
+                                  {
+                                    "kind": "step",
+                                    "app": "Sub-Zap",
+                                    "action": "call_subzap",
+                                    "label": "Log & alert (shared)",
+                                    "note": "Outcome \"failed\", with the Slack alert linking to the queue row."
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Daily reconciliation",
+      "tree": {
+        "kind": "step",
+        "app": "Schedule",
+        "action": "everyDay",
+        "label": "Each morning",
+        "children": [
+          {
+            "kind": "step",
+            "app": "Code",
+            "action": "run",
+            "label": "Code: fetch prior day's Stripe invoices",
+            "note": "Invoice IDs, payment IDs and amounts finalized during the previous day.",
+            "children": [
+              {
+                "kind": "step",
+                "app": "NetSuite",
+                "action": "find_record",
+                "label": "Search matching NetSuite records",
+                "note": "Saved search for invoices and payments that carry Stripe external IDs.",
+                "children": [
+                  {
+                    "kind": "step",
+                    "app": "Code",
+                    "action": "run",
+                    "label": "Code: match and list gaps",
+                    "note": "Pairs records on Stripe ID and flags missing invoices, missing payments and amount differences, skipping items already queued.",
+                    "children": [
+                      {
+                        "kind": "branch",
+                        "app": "Paths",
+                        "action": "branch",
+                        "label": "Any gaps?",
+                        "children": [
+                          {
+                            "kind": "path",
+                            "app": "Paths",
+                            "action": "filter",
+                            "label": "Gaps found",
+                            "children": [
+                              {
+                                "kind": "step",
+                                "app": "Zapier Tables",
+                                "action": "create_record",
+                                "label": "Send gaps to exception queue",
+                                "note": "One row per gap with both IDs and the difference, for a person to resolve.",
+                                "human": true,
+                                "children": [
+                                  {
+                                    "kind": "step",
+                                    "app": "Sub-Zap",
+                                    "action": "call_subzap",
+                                    "label": "Log & alert (shared)",
+                                    "note": "Outcome \"gaps found\"; the alert links to the queue."
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "path",
+                            "app": "Paths",
+                            "action": "filter",
+                            "label": "All matched",
+                            "children": [
+                              {
+                                "kind": "step",
+                                "app": "Sub-Zap",
+                                "action": "call_subzap",
+                                "label": "Log & alert (shared)",
+                                "note": "Records a clean run, so a quiet day shows as checked rather than silent."
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "addons": {
+    "headline": "Optional add-ons hold unusual invoices for approval before posting, chase overdue payments with approved reminders, and give finance a monthly close summary and an AI accuracy score.",
+    "ideas": [
+      {
+        "title": "Unusual invoice check before posting",
+        "trend": "Exception-first finance close",
+        "what": "Compares each invoice with the customer's ledger history; amount jumps, new currencies or large discounts wait for finance approval before reaching NetSuite.",
+        "value": "Keeps wrong amounts out of the books, where reversing a posted invoice and payment takes longer than a short pause.",
+        "effort": "S"
+      },
+      {
+        "title": "Overdue invoice reminders with approval",
+        "trend": "Agentic collections, permission before autonomy",
+        "what": "Each morning lists overdue Stripe invoices; AI drafts a reminder in the customer's language, the account owner approves in Slack and Gmail sends it.",
+        "value": "Personal follow-up on late payments without a separate collections tool, and no customer gets an unreviewed email.",
+        "effort": "M"
+      },
+      {
+        "title": "Monthly close summary for the controller",
+        "trend": "AI-written close commentary and proactive insights",
+        "what": "At the start of each month, AI summarizes the ledger: totals by tax treatment and currency, share posted untouched, approved anomalies and open gaps.",
+        "value": "Close starts from a checked summary instead of a report pull, and shows how much the automation covers.",
+        "effort": "S"
+      },
+      {
+        "title": "Score the AI name step",
+        "trend": "Continuous AI evaluation from human corrections",
+        "what": "Weekly, compares AI names with the names reviewers entered, saves an accuracy score and feeds corrections back into the prompt as examples.",
+        "value": "Shows auditors the AI step is checked, and improves it from finance's own fixes.",
+        "effort": "S"
+      },
+      {
+        "title": "Exception queue escalation",
+        "trend": "SLA timers and escalation in ops workflows",
+        "what": "Daily, finds queue rows open past the agreed time and messages the finance lead with links, so nothing waits unseen.",
+        "value": "Exceptions get resolved during the month instead of surfacing at close.",
+        "effort": "S"
+      }
+    ],
+    "sources": [
+      [
+        "2026 outlook: the future of AI-powered collections (Straive)",
+        "https://www.straive.com/blogs/2026-outlook-the-future-of-ai-powered-collections/"
+      ],
+      [
+        "AI collections AR agent: a build blueprint (Rework, 2026)",
+        "https://resources.rework.com/libraries/ai-agents/ai-collections-ar-agent"
+      ],
+      [
+        "AI transformation resource pack for finance leaders (Zapier)",
+        "https://zapier.com/blog/ai-transformation-resource-pack-for-finance-leaders"
+      ],
+      [
+        "AI agents for month-end close automation (Corporate Finance Institute)",
+        "https://corporatefinanceinstitute.com/resources/artificial-intelligence-ai/ai-agents-for-month-end-close-automation/"
+      ],
+      [
+        "Zapier and Rillet partner on AI-native finance stack (Banking Dive, 2026)",
+        "https://www.bankingdive.com/press-release/20260327-zapier-and-rillet-partner-on-ai-native-finance-stack-connecting-ai-erp-to/"
+      ],
+      [
+        "NetSuite connector revenue recognition (Stripe docs)",
+        "https://docs.stripe.com/connectors/netsuite/revenue-recognition"
+      ]
+    ],
+    "zaps": [
+      {
+        "name": "Invoice and payment sub-Zap",
+        "tree": {
+          "kind": "step",
+          "app": "Sub-Zap",
+          "action": "start_subzap",
+          "label": "Receive invoice details",
+          "children": [
+            {
+              "kind": "stub",
+              "label": "Same steps as the core workflow",
+              "note": "Settings lookup and invoice lines.",
+              "children": [
+                {
+                  "kind": "step",
+                  "app": "Zapier Tables",
+                  "action": "find_record",
+                  "label": "Pull customer's recent ledger rows",
+                  "note": "Recent ledger rows for this customer, plus the check thresholds finance keeps in the settings table.",
+                  "new": true,
+                  "children": [
+                    {
+                      "kind": "step",
+                      "app": "Code",
+                      "action": "run",
+                      "label": "Code: compare with past invoices",
+                      "note": "Flags an amount jump over the threshold, a new currency, a discount above the set share or a changed tax treatment, with reasons.",
+                      "new": true,
+                      "children": [
+                        {
+                          "kind": "branch",
+                          "app": "Paths",
+                          "action": "branch",
+                          "label": "Looks routine?",
+                          "new": true,
+                          "children": [
+                            {
+                              "kind": "path",
+                              "app": "Paths",
+                              "action": "filter",
+                              "label": "Routine",
+                              "new": true,
+                              "note": "No flags, or a first invoice with nothing to compare against.",
+                              "children": [
+                                {
+                                  "kind": "step",
+                                  "app": "NetSuite",
+                                  "action": "upsert_record_v2",
+                                  "label": "Post invoice to NetSuite",
+                                  "note": "Single step for one or two lines, with the Stripe ID as external ID.",
+                                  "children": [
+                                    {
+                                      "kind": "stub",
+                                      "label": "Same steps as the core workflow",
+                                      "note": "Payment, ledger row and return."
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "path",
+                              "app": "Paths",
+                              "action": "filter",
+                              "label": "Unusual",
+                              "new": true,
+                              "children": [
+                                {
+                                  "kind": "step",
+                                  "app": "Slack",
+                                  "action": "request_approval",
+                                  "label": "Finance approves posting",
+                                  "note": "Shows the flags, the customer's recent invoices and a Stripe link. Approve posts it; reject holds it.",
+                                  "human": true,
+                                  "new": true,
+                                  "children": [
+                                    {
+                                      "kind": "branch",
+                                      "app": "Paths",
+                                      "action": "branch",
+                                      "label": "Approved?",
+                                      "new": true,
+                                      "children": [
+                                        {
+                                          "kind": "path",
+                                          "app": "Paths",
+                                          "action": "filter",
+                                          "label": "Approved",
+                                          "new": true,
+                                          "children": [
+                                            {
+                                              "kind": "stub",
+                                              "label": "Same steps as the core workflow",
+                                              "note": "Posts as normal; the ledger row also records the approval and approver for the close summary.",
+                                              "new": true
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "kind": "path",
+                                          "app": "Paths",
+                                          "action": "filter",
+                                          "label": "Rejected or no reply",
+                                          "new": true,
+                                          "children": [
+                                            {
+                                              "kind": "step",
+                                              "app": "Zapier Tables",
+                                              "action": "create_record",
+                                              "label": "Send to exception queue",
+                                              "note": "Stores the Stripe IDs and the flags. A person corrects the invoice in Stripe or reruns it.",
+                                              "human": true,
+                                              "new": true,
+                                              "children": [
+                                                {
+                                                  "kind": "step",
+                                                  "app": "Sub-Zap",
+                                                  "action": "call_subzap",
+                                                  "label": "Log & alert (shared)",
+                                                  "note": "Outcome \"held as unusual\", linking to the queue row.",
+                                                  "new": true
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "Daily reconciliation",
+        "tree": {
+          "kind": "step",
+          "app": "Schedule",
+          "action": "everyDay",
+          "label": "Each morning",
+          "children": [
+            {
+              "kind": "stub",
+              "label": "Same steps as the core workflow",
+              "note": "Reconcile Stripe with NetSuite and queue any gaps.",
+              "children": [
+                {
+                  "kind": "branch",
+                  "app": "Paths",
+                  "action": "branch",
+                  "label": "Which extra checks today?",
+                  "new": true,
+                  "children": [
+                    {
+                      "kind": "path",
+                      "app": "Paths",
+                      "action": "filter",
+                      "label": "Daily: overdue invoices",
+                      "new": true,
+                      "children": [
+                        {
+                          "kind": "step",
+                          "app": "Code",
+                          "action": "run",
+                          "label": "Code: list overdue Stripe invoices",
+                          "note": "Open invoices past due that Stripe retries have not collected, skipping any reminded recently.",
+                          "new": true,
+                          "children": [
+                            {
+                              "kind": "step",
+                              "app": "Looping",
+                              "action": "loop_values_line_items",
+                              "label": "For each overdue invoice",
+                              "new": true,
+                              "children": [
+                                {
+                                  "kind": "step",
+                                  "app": "AI by Zapier",
+                                  "action": "get_completion",
+                                  "label": "AI: draft payment reminder",
+                                  "note": "Structured output: subject and body in the customer's language, with amount, plan and pay link. Never offers discounts or new terms.",
+                                  "ai": true,
+                                  "new": true,
+                                  "children": [
+                                    {
+                                      "kind": "step",
+                                      "app": "Slack",
+                                      "action": "request_approval",
+                                      "label": "Account owner approves reminder",
+                                      "note": "The owner can edit, approve or skip, for example when the customer is already in talks.",
+                                      "human": true,
+                                      "new": true,
+                                      "children": [
+                                        {
+                                          "kind": "step",
+                                          "app": "Gmail",
+                                          "action": "send_email",
+                                          "label": "Send the approved reminder",
+                                          "note": "Sent only after approval; the ledger row records the reminder date.",
+                                          "new": true
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "path",
+                      "app": "Paths",
+                      "action": "filter",
+                      "label": "Daily: queue past target time",
+                      "new": true,
+                      "children": [
+                        {
+                          "kind": "step",
+                          "app": "Zapier Tables",
+                          "action": "find_record",
+                          "label": "Find overdue queue rows",
+                          "note": "Exception queue rows open longer than the agreed time, which finance sets in the settings table.",
+                          "new": true,
+                          "children": [
+                            {
+                              "kind": "step",
+                              "app": "Slack",
+                              "action": "direct_message",
+                              "label": "Escalate to finance lead",
+                              "note": "One message listing each overdue row with its age, reason and link.",
+                              "new": true
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "path",
+                      "app": "Paths",
+                      "action": "filter",
+                      "label": "Weekly: AI name accuracy",
+                      "new": true,
+                      "children": [
+                        {
+                          "kind": "step",
+                          "app": "Code",
+                          "action": "run",
+                          "label": "Code: score AI names",
+                          "note": "Compares the past week's AI names with what reviewers entered: share accepted unchanged, plus the corrected cases.",
+                          "new": true,
+                          "children": [
+                            {
+                              "kind": "step",
+                              "app": "Zapier Tables",
+                              "action": "create_record",
+                              "label": "Save score and examples",
+                              "note": "Weekly score for audit; corrected names become examples the AI name step reads in its prompt.",
+                              "new": true
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "path",
+                      "app": "Paths",
+                      "action": "filter",
+                      "label": "Monthly: close summary",
+                      "new": true,
+                      "children": [
+                        {
+                          "kind": "step",
+                          "app": "Zapier Tables",
+                          "action": "find_record",
+                          "label": "Pull last month's ledger",
+                          "note": "Ledger rows, exception queue outcomes, approved anomalies and the weekly AI scores.",
+                          "new": true,
+                          "children": [
+                            {
+                              "kind": "step",
+                              "app": "AI by Zapier",
+                              "action": "get_completion",
+                              "label": "AI: write close summary",
+                              "note": "Totals by tax treatment and currency, share posted without a person, open gaps and anything unusual. Figures come only from the rows.",
+                              "ai": true,
+                              "new": true,
+                              "children": [
+                                {
+                                  "kind": "step",
+                                  "app": "Slack",
+                                  "action": "channel_message",
+                                  "label": "Post to finance channel",
+                                  "note": "Summary with links to the ledger and open queue rows, so the controller can start close.",
+                                  "new": true
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
