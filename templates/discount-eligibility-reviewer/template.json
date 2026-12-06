@@ -1,0 +1,760 @@
+{
+ "slug": "discount-eligibility-reviewer",
+ "name": "Discount Eligibility Reviewer",
+ "dept": "Revenue Ops",
+ "tagline": "Verify discount applicants with researched evidence, then let a person make the call",
+ "lede": "For revenue and billing teams running startup, education or non-profit discount programs. AI researches each applicant against your eligibility rules and recommends a decision with sources; a reviewer signs off, and the billing note or applicant request is drafted.",
+ "case": {
+  "problem": "Discount programs for startups, schools or non-profits need someone to look up every applicant online and judge them against the rules, one at a time.",
+  "steps": [
+   "AI checks the applicant against your eligibility rules using live web sources",
+   "It recommends approve, decline or pending, citing evidence for each point",
+   "A reviewer signs off, then the billing note or applicant request is drafted"
+  ],
+  "time": "Research and first drafts are ready before a reviewer opens the case",
+  "mistakes": "Every applicant is judged on the same criteria, and any answer outside the allowed decisions goes to a person.",
+  "calm": "Reviewers confirm recommendations with sources in hand, and unclear cases arrive with the missing details already listed."
+ },
+ "stations": [
+  {
+   "name": "Application received",
+   "sub": "Google Sheets",
+   "kind": "sys"
+  },
+  {
+   "name": "Eligibility research",
+   "sub": "ChatGPT with web search",
+   "kind": "ai",
+   "edge": "new row"
+  },
+  {
+   "name": "Recommendation check",
+   "sub": "Code",
+   "kind": "sys",
+   "edge": "structured JSON"
+  },
+  {
+   "name": "Reviewer sign-off",
+   "sub": "Slack approval",
+   "kind": "human",
+   "edge": "approve or decline"
+  },
+  {
+   "name": "Billing notice",
+   "sub": "Gmail",
+   "kind": "sys",
+   "edge": "confirmed"
+  },
+  {
+   "name": "Request missing details",
+   "sub": "Gmail draft",
+   "kind": "human",
+   "edge": "if pending"
+  }
+ ],
+ "decisions": [
+  [
+   "Evidence before opinion",
+   "The AI must back each eligibility criterion with a web source, so reviewers judge the proof rather than trust a verdict."
+  ],
+  [
+   "A fixed decision vocabulary",
+   "The output schema allows only approved, declined or pending. Anything else is treated as needs review and routed to a person instead of guessed."
+  ],
+  [
+   "A person owns every outcome",
+   "The AI recommends; a reviewer confirms or overrules each approval and decline before billing hears about it."
+  ],
+  [
+   "Pending asks a precise question",
+   "A pending result lists exactly which proof is missing, and the request to the applicant is drafted for a person to send."
+  ]
+ ],
+ "highlights": [
+  [
+   "Schema-locked AI recommendations",
+   "Only allowed decisions pass; malformed or uncertain output goes to a reviewer, never straight to billing."
+  ],
+  [
+   "Sign-off before discounts change",
+   "No discount is granted or refused without a named reviewer and a timestamp."
+  ],
+  [
+   "Evidence stored on the record",
+   "Reasons, sources and missing details live on the row, ready for audits and appeals."
+  ],
+  [
+   "Failures logged and alerted",
+   "Failed research or sheet writes reach the shared log and alert instead of stopping silently."
+  ],
+  [
+   "Retry-safe intake",
+   "Only rows with an empty status are picked up, and failed runs leave the status empty for a retry."
+  ]
+ ],
+ "zaps": [
+  {
+   "name": "Eligibility review",
+   "tree": {
+    "kind": "step",
+    "app": "Google Sheets",
+    "action": "new_or_updated_row",
+    "label": "New or updated application",
+    "note": "Starts on rows with an empty status, so each application is reviewed once.",
+    "children": [
+     {
+      "kind": "filter",
+      "app": "Filter",
+      "action": "filter",
+      "label": "Only rows with no status",
+      "note": "Finished rows are skipped; clearing a status reruns that one application.",
+      "children": [
+       {
+        "kind": "step",
+        "app": "ChatGPT",
+        "action": "conversation_responses_api",
+        "label": "ChatGPT: check eligibility online",
+        "note": "Searches the web for proof of each criterion, such as registration, accreditation or company stage. Returns decision, reasons, sources and missing details.",
+        "ai": true,
+        "children": [
+         {
+          "kind": "branch",
+          "app": "Paths",
+          "action": "branch",
+          "label": "Succeeded?",
+          "children": [
+           {
+            "kind": "path",
+            "app": "Paths",
+            "action": "filter",
+            "label": "Failed",
+            "note": "Timeout, API error or empty reply.",
+            "children": [
+             {
+              "kind": "step",
+              "app": "Sub-Zap",
+              "action": "call_subzap",
+              "label": "Log & alert (shared)",
+              "note": "Records the failure and alerts the owners; the status stays empty so the row is retried."
+             }
+            ]
+           },
+           {
+            "kind": "path",
+            "app": "Paths",
+            "action": "filter",
+            "label": "Yes",
+            "children": [
+             {
+              "kind": "step",
+              "app": "Code",
+              "action": "run",
+              "label": "Code: check the recommendation",
+              "note": "Confirms required fields and allowed decision values; anything else becomes needs review. Adds a review timestamp.",
+              "children": [
+               {
+                "kind": "step",
+                "app": "Google Sheets",
+                "action": "update_row",
+                "label": "Save recommendation and sources",
+                "note": "Writes status, reasons, sources, missing details and timestamp. Approvals and declines wait as awaiting sign-off.",
+                "children": [
+                 {
+                  "kind": "branch",
+                  "app": "Paths",
+                  "action": "branch",
+                  "label": "Succeeded?",
+                  "children": [
+                   {
+                    "kind": "path",
+                    "app": "Paths",
+                    "action": "filter",
+                    "label": "Failed",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Sub-Zap",
+                      "action": "call_subzap",
+                      "label": "Log & alert (shared)",
+                      "note": "The alert carries the AI recommendation, so nothing is lost if the sheet write fails."
+                     }
+                    ]
+                   },
+                   {
+                    "kind": "path",
+                    "app": "Paths",
+                    "action": "filter",
+                    "label": "Yes",
+                    "children": [
+                     {
+                      "kind": "branch",
+                      "app": "Paths",
+                      "action": "branch",
+                      "label": "Which outcome?",
+                      "children": [
+                       {
+                        "kind": "path",
+                        "app": "Paths",
+                        "action": "filter",
+                        "label": "Needs review",
+                        "note": "Invalid or uncertain AI output.",
+                        "children": [
+                         {
+                          "kind": "step",
+                          "app": "Sub-Zap",
+                          "action": "call_subzap",
+                          "label": "Log & alert: reviewer needed",
+                          "note": "Sends a reviewer a link to the row to decide by hand.",
+                          "human": true
+                         }
+                        ]
+                       },
+                       {
+                        "kind": "path",
+                        "app": "Paths",
+                        "action": "filter",
+                        "label": "Approved or declined",
+                        "children": [
+                         {
+                          "kind": "step",
+                          "app": "Slack",
+                          "action": "request_approval",
+                          "label": "Reviewer confirms or overrules",
+                          "note": "Shows the recommendation, reasons and sources. Nothing is final until a person responds.",
+                          "human": true,
+                          "children": [
+                           {
+                            "kind": "step",
+                            "app": "Google Sheets",
+                            "action": "update_row",
+                            "label": "Record the final decision",
+                            "note": "Writes final status, reviewer and sign-off time. An overrule returns the row to needs review.",
+                            "children": [
+                             {
+                              "kind": "filter",
+                              "app": "Filter",
+                              "action": "filter",
+                              "label": "Only if the reviewer confirmed",
+                              "note": "An overruled row goes back to needs review instead of reaching billing.",
+                              "children": [
+                               {
+                                "kind": "step",
+                                "app": "Gmail",
+                                "action": "send_email",
+                                "label": "Notify billing of decision",
+                                "note": "Sends the confirmed decision, discount type and evidence so billing can apply or withhold the discount.",
+                                "children": [
+                                 {
+                                  "kind": "step",
+                                  "app": "Sub-Zap",
+                                  "action": "call_subzap",
+                                  "label": "Log & alert (shared)",
+                                  "note": "Writes the completed review to the audit table."
+                                 }
+                                ]
+                               }
+                              ]
+                             }
+                            ]
+                           }
+                          ]
+                         }
+                        ]
+                       },
+                       {
+                        "kind": "path",
+                        "app": "Paths",
+                        "action": "filter",
+                        "label": "Pending",
+                        "children": [
+                         {
+                          "kind": "step",
+                          "app": "Gmail",
+                          "action": "draft_v2",
+                          "label": "Draft missing-details request",
+                          "note": "Addressed to the applicant, listing exactly which proof is needed. A person reviews and sends it.",
+                          "human": true
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "addons": {
+  "headline": "Turns a one-off eligibility review into a managed discount program that learns from reviewers, chases stalled cases, re-checks approvals and reports to leadership.",
+  "ideas": [
+   {
+    "title": "Learn from reviewer overrules",
+    "trend": "AI evaluation through human feedback loops",
+    "what": "Logs each AI recommendation beside the reviewer's final call, feeds recent overrules to ChatGPT as examples and tracks agreement week by week.",
+    "value": "Shows whether the AI can be trusted and flags drift after silent model updates.",
+    "effort": "M"
+   },
+   {
+    "title": "Periodic re-verification of approvals",
+    "trend": "Continuous compliance checks, not one-time approval",
+    "what": "A daily schedule finds approvals nearing their renewal date, reruns the web research, and a person confirms renewal or ends the discount.",
+    "value": "Discounts stop going to applicants that lost their status, closed or grew past the program rules.",
+    "effort": "M"
+   },
+   {
+    "title": "Chase pending applicants automatically",
+    "trend": "SLA timers and escalation inside workflows",
+    "what": "Pending cases get a follow-up date; the daily check drafts reminders, then asks a person to close or extend cases left unanswered.",
+    "value": "Pending applications stop stalling silently, and staff see what is overdue without scanning the sheet.",
+    "effort": "S"
+   },
+   {
+    "title": "Repeat and duplicate applicant check",
+    "trend": "Fraud signals checked before AI spend",
+    "what": "Before research, looks up registration number, website domain and email in an applications log; repeats and earlier declines go to a person.",
+    "value": "Prevents double discounts and repeat attempts, and skips paid AI research on known cases.",
+    "effort": "S"
+   },
+   {
+    "title": "Weekly program digest for leadership",
+    "trend": "Proactive AI insights from workflow data",
+    "what": "AI by Zapier summarizes the week from the log: volume, decisions, overdue pending cases, renewals, discount value granted and common decline reasons.",
+    "value": "Leadership sees program reach and discount cost without anyone building a report.",
+    "effort": "S"
+   }
+  ],
+  "sources": [
+   [
+    "Human in the loop guide (Zapier blog)",
+    "https://zapier.com/blog/human-in-the-loop-guide/"
+   ],
+   [
+    "Evaluating LLMs in production: from drift detection to continuous monitoring (W&B)",
+    "https://wandb.ai/site/articles/evaluating-llms-in-production/"
+   ],
+   [
+    "Silent degradation in LLM systems: detecting when your AI quietly gets worse (DEV Community)",
+    "https://dev.to/olivier-coreprose/silent-degradation-in-llm-systems-detecting-when-your-ai-quietly-gets-worse-4gdm"
+   ],
+   [
+    "Enabling social impact at scale with TechSoup validation services (TechSoup blog)",
+    "https://blog.techsoup.org/posts/enabling-social-impact-at-scale-with-techsoup-validation-services"
+   ]
+  ],
+  "zaps": [
+   {
+    "name": "Eligibility review",
+    "tree": {
+     "kind": "step",
+     "app": "Google Sheets",
+     "action": "new_or_updated_row",
+     "label": "New or updated application",
+     "note": "Starts on rows with an empty status, so each application is reviewed once.",
+     "children": [
+      {
+       "kind": "filter",
+       "app": "Filter",
+       "action": "filter",
+       "label": "Only rows with no status",
+       "note": "Finished rows are skipped; clearing a status reruns that one application.",
+       "children": [
+        {
+         "kind": "step",
+         "app": "Zapier Tables",
+         "action": "find_record",
+         "label": "Search past applications",
+         "note": "Matches registration number, website domain and email against the applications log.",
+         "new": true,
+         "children": [
+          {
+           "kind": "branch",
+           "app": "Paths",
+           "action": "branch",
+           "label": "Seen before?",
+           "new": true,
+           "children": [
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "Repeat or past decline",
+             "new": true,
+             "children": [
+              {
+               "kind": "step",
+               "app": "Sub-Zap",
+               "action": "call_subzap",
+               "label": "Log & alert: reviewer needed",
+               "note": "Links this row and the earlier record for a reviewer; no paid AI research is run.",
+               "human": true,
+               "new": true
+              }
+             ]
+            },
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "First application",
+             "new": true,
+             "children": [
+              {
+               "kind": "step",
+               "app": "Zapier Tables",
+               "action": "find_record",
+               "label": "Fetch recent reviewer overrules",
+               "note": "Pulls the latest cases where reviewers overruled the AI, passed to ChatGPT as worked examples.",
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "ChatGPT",
+                 "action": "conversation_responses_api",
+                 "label": "ChatGPT: check eligibility online",
+                 "note": "Searches the web for proof of each criterion, such as registration, accreditation or company stage. Returns decision, reasons, sources and missing details.",
+                 "ai": true,
+                 "children": [
+                  {
+                   "kind": "stub",
+                   "label": "Same steps as the core workflow",
+                   "note": "Success check with Log & alert, Code checks the recommendation, recommendation and sources saved to the sheet.",
+                   "children": [
+                    {
+                     "kind": "step",
+                     "app": "Zapier Tables",
+                     "action": "create_record",
+                     "label": "Add to applications log",
+                     "note": "Stores identifiers, discount type, AI recommendation, decline reason and discount value for duplicate checks, scoring and the digest.",
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "branch",
+                       "app": "Paths",
+                       "action": "branch",
+                       "label": "Which outcome?",
+                       "children": [
+                        {
+                         "kind": "path",
+                         "app": "Paths",
+                         "action": "filter",
+                         "label": "Needs review",
+                         "note": "Invalid or uncertain AI output.",
+                         "children": [
+                          {
+                           "kind": "stub",
+                           "label": "Same steps as the core workflow",
+                           "note": "Reviewer alert with a link to the row."
+                          }
+                         ]
+                        },
+                        {
+                         "kind": "path",
+                         "app": "Paths",
+                         "action": "filter",
+                         "label": "Approved or declined",
+                         "children": [
+                          {
+                           "kind": "step",
+                           "app": "Slack",
+                           "action": "request_approval",
+                           "label": "Reviewer confirms or overrules",
+                           "note": "Shows the recommendation, reasons and sources. Nothing is final until a person responds.",
+                           "human": true,
+                           "children": [
+                            {
+                             "kind": "step",
+                             "app": "Zapier Tables",
+                             "action": "update_record",
+                             "label": "Save reviewer's final call",
+                             "note": "Records agree or overrule, the reviewer's reason and the next re-check date.",
+                             "new": true,
+                             "children": [
+                              {
+                               "kind": "stub",
+                               "label": "Same steps as the core workflow",
+                               "note": "Final decision on the row, billing notice, completed review logged."
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        },
+                        {
+                         "kind": "path",
+                         "app": "Paths",
+                         "action": "filter",
+                         "label": "Pending",
+                         "children": [
+                          {
+                           "kind": "step",
+                           "app": "Gmail",
+                           "action": "draft_v2",
+                           "label": "Draft missing-details request",
+                           "note": "Addressed to the applicant, listing exactly which proof is needed. A person reviews and sends it.",
+                           "human": true,
+                           "children": [
+                            {
+                             "kind": "step",
+                             "app": "Zapier Tables",
+                             "action": "update_record",
+                             "label": "Start the follow-up clock",
+                             "note": "Sets a follow-up date, a reminder count and an owner for the case.",
+                             "new": true
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "Follow-ups and renewals",
+    "tree": {
+     "kind": "step",
+     "app": "Schedule",
+     "action": "everyDay",
+     "label": "Every weekday morning",
+     "note": "Checks the applications log once a day for chasers and renewals.",
+     "new": true,
+     "children": [
+      {
+       "kind": "step",
+       "app": "Zapier Tables",
+       "action": "find_record",
+       "label": "Find cases due today",
+       "note": "Pending cases past their follow-up date and approvals nearing their re-check date.",
+       "new": true,
+       "children": [
+        {
+         "kind": "step",
+         "app": "Looping",
+         "action": "loop_values_line_items",
+         "label": "Loop over due cases",
+         "new": true,
+         "children": [
+          {
+           "kind": "branch",
+           "app": "Paths",
+           "action": "branch",
+           "label": "What is due?",
+           "new": true,
+           "children": [
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "Pending, reminder due",
+             "new": true,
+             "children": [
+              {
+               "kind": "step",
+               "app": "Gmail",
+               "action": "draft_v2",
+               "label": "Draft reminder to applicant",
+               "note": "Restates which proof is still missing, for a person to review and send.",
+               "human": true,
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "Zapier Tables",
+                 "action": "update_record",
+                 "label": "Push follow-up date out",
+                 "note": "Increases the reminder count and sets the next follow-up date.",
+                 "new": true
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "Pending, reminders used up",
+             "new": true,
+             "children": [
+              {
+               "kind": "step",
+               "app": "Slack",
+               "action": "request_approval",
+               "label": "Reviewer closes or extends",
+               "note": "Shows the case history. Closing is never automatic; a person decides.",
+               "human": true,
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "Google Sheets",
+                 "action": "update_row",
+                 "label": "Record the closure",
+                 "note": "Sets declined for no reply, or a new follow-up date, with reviewer and time.",
+                 "new": true
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "Approval due for re-check",
+             "new": true,
+             "children": [
+              {
+               "kind": "step",
+               "app": "ChatGPT",
+               "action": "conversation_responses_api",
+               "label": "ChatGPT: re-verify eligibility",
+               "note": "Same research and schema as the first review, compared with stored evidence. Failures go to Log & alert (shared).",
+               "ai": true,
+               "new": true,
+               "children": [
+                {
+                 "kind": "branch",
+                 "app": "Paths",
+                 "action": "branch",
+                 "label": "Anything changed?",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "path",
+                   "app": "Paths",
+                   "action": "filter",
+                   "label": "Still eligible, unchanged",
+                   "new": true,
+                   "children": [
+                    {
+                     "kind": "step",
+                     "app": "Google Sheets",
+                     "action": "update_row",
+                     "label": "Extend the approval term",
+                     "note": "Writes the next re-check date and fresh sources to the row.",
+                     "new": true
+                    }
+                   ]
+                  },
+                  {
+                   "kind": "path",
+                   "app": "Paths",
+                   "action": "filter",
+                   "label": "Changed or unsure",
+                   "new": true,
+                   "children": [
+                    {
+                     "kind": "step",
+                     "app": "Slack",
+                     "action": "request_approval",
+                     "label": "Reviewer renews or ends discount",
+                     "note": "Shows what changed, such as registration status, enrollment, company stage or website, with sources.",
+                     "human": true,
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "step",
+                       "app": "Gmail",
+                       "action": "send_email",
+                       "label": "Tell billing the outcome",
+                       "note": "Emails billing whether the discount continues or ends, and from which date.",
+                       "new": true
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "Weekly program digest",
+    "tree": {
+     "kind": "step",
+     "app": "Schedule",
+     "action": "everyWeek",
+     "label": "Every Monday morning",
+     "note": "Starts the leadership summary of the previous week.",
+     "new": true,
+     "children": [
+      {
+       "kind": "step",
+       "app": "Zapier Tables",
+       "action": "find_record",
+       "label": "Pull last week's log",
+       "note": "Decisions, overrules, overdue pending cases, renewals and discount values from the applications log.",
+       "new": true,
+       "children": [
+        {
+         "kind": "step",
+         "app": "AI by Zapier",
+         "action": "get_completion",
+         "label": "AI: write the weekly summary",
+         "note": "Counts come from the log; the AI only writes the summary, top decline reasons and the reviewer agreement trend.",
+         "ai": true,
+         "new": true,
+         "children": [
+          {
+           "kind": "step",
+           "app": "Gmail",
+           "action": "send_email",
+           "label": "Email digest to leadership",
+           "note": "Goes to the program lead and billing, with a link to the applications log.",
+           "new": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
