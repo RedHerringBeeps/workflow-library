@@ -35,8 +35,17 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--hu);outline-offset:
 .namebar a{color:#c6d0ea;text-decoration:none;margin-left:16px}
 .namebar a:hover{color:#fff}
 .switch{position:sticky;top:0;z-index:5;background:var(--band);padding:10px max(5vw,16px);border-bottom:1px solid #22356a}
-.switch .wrap{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
-.switch .wrap::-webkit-scrollbar{display:none}
+.switch .wrap{display:flex;align-items:center;gap:6px}
+.swscroll{flex:1;min-width:0;position:relative;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
+.swscroll::-webkit-scrollbar{display:none}
+.swscroll.fl{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px);mask-image:linear-gradient(to right,transparent,#000 40px)}
+.swscroll.fr{-webkit-mask-image:linear-gradient(to left,transparent,#000 40px);mask-image:linear-gradient(to left,transparent,#000 40px)}
+.swscroll.fl.fr{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+.swsep{flex:none;align-self:stretch;width:1px;margin:6px 4px;background:#2f4478}
+.switch .swarr{display:none;flex:none;width:36px;min-height:36px;height:36px;padding:0;justify-content:center;border-radius:50%;background:#13275a}
+.switch .swarr svg{width:16px;height:16px}
+.switch .swarr:disabled{opacity:.3;cursor:default;border-color:#2f4478}
+.switch .ovf .swarr{display:flex}
 .switch button{flex:none;scroll-snap-align:center;min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid #2f4478;background:transparent;color:#dbe2f4;cursor:pointer;text-align:start;line-height:1.2;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .switch button small{display:block;font-size:12px;color:#9fb0d6}
 .switch button:hover{border-color:#6f86bf}
@@ -220,13 +229,13 @@ blockquote{margin:0 0 26px;padding:16px 18px;border-radius:10px;background:var(-
 @media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.how{grid-template-columns:repeat(2,minmax(0,1fr))}.case{grid-template-columns:1fr 1fr}.case>div:last-child{grid-column:1/-1}}
 @media(max-width:980px){.hero,.feat,.bg{grid-template-columns:1fr}.work{grid-template-columns:1fr}.detail{position:static}.changes{grid-template-columns:1fr}.impact{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:820px){.route{grid-auto-flow:row;gap:0}.route li{text-align:start;padding:0 0 18px 40px}.route li::before{top:0;bottom:0;left:9px;right:auto;border-top:0;border-left:2px solid var(--line)}.route li:first-child::before{top:10px;left:9px}.route li:last-child::before{bottom:auto;height:10px;right:auto}.route .dot{top:0;left:0;margin:0}.route .edge{position:static;transform:none;display:block;background:none;padding:0;font-style:italic}.loop{display:none}.loopline{display:block}.two,.decs,.chlist,.case{grid-template-columns:1fr}.case>div:last-child{grid-column:auto}}
-@media(max-width:600px){.canvas{height:62vh}.tabs button{flex:1 1 40%}.cards,.how{grid-template-columns:1fr}.card{min-height:0}.stat3{grid-template-columns:1fr}.namebar a{margin:0 12px 0 0}}
+@media(max-width:600px){.canvas{height:62vh}.tabs button{flex:1 1 40%}.cards,.how{grid-template-columns:1fr}.card{min-height:0}.stat3{grid-template-columns:1fr}.namebar a{margin:0 12px 0 0}#swhome small{display:none}.switch .ovf .swarr{display:none}}
 @media(prefers-reduced-motion:no-preference){.step{transition:transform .15s,border-color .15s}.step:active{transform:scale(.98)}.card{transition:border-color .15s,transform .15s}.card:hover{transform:translateY(-2px)}main{animation:fade .25s ease-out}@keyframes fade{from{opacity:.4}to{opacity:1}}}
 </style>
 </head>
 <body>
 <div class="namebar"><div class="wrap"><span><b>Denis Polishuk</b> · AI Agents &amp; Business Automation Builder</span><span><a id="lnk-li" href="#">LinkedIn</a><a id="lnk-gh" href="#">GitHub</a></span></div></div>
-<nav class="switch" aria-label="Workflow library"><div class="wrap" role="tablist" id="switch"></div></nav>
+<nav class="switch" aria-label="Workflow library"><div class="wrap" role="tablist" id="swrow"><button role="tab" data-r="library" id="swhome"></button><span class="swsep" aria-hidden="true"></span><button class="swarr" id="swprev" type="button" tabindex="-1" aria-hidden="true" title="Scroll left"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button><div class="swscroll" id="switch"></div><button class="swarr" id="swnext" type="button" tabindex="-1" aria-hidden="true" title="Scroll right"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg></button></div></nav>
 <main id="view"><section class="band top"><div class="wrap"><h1>Workflow library</h1></div></section></main>
 <footer class="band foot"><div class="wrap"><p>© 2026 Denis Polishuk</p></div></footer>
 <script>
@@ -296,10 +305,22 @@ function canvas(host,zaps,opts){
 }
 
 /* ---------- switcher ---------- */
-const sw=document.getElementById('switch');
-sw.innerHTML=`<button role="tab" data-r="library"><span>Library<small>All ${W.length} templates</small></span></button>`+W.map(d=>`<button role="tab" data-r="${esc(d.slug)}"><span class="swdot" style="--h:${DEPT[d.dept]??200}"></span><span>${esc(d.name)}<small>${esc(d.dept)}</small></span></button>`).join('');
-sw.onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.r);};
-sw.onkeydown=e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const bs=[...sw.children],i=bs.findIndex(b=>b.getAttribute('aria-selected')==='true');const n=bs[(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length];n.focus();go(n.dataset.r);};
+const swrow=document.getElementById('swrow'),sw=document.getElementById('switch'),swhome=document.getElementById('swhome');
+const swprev=document.getElementById('swprev'),swnext=document.getElementById('swnext');
+const smooth=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+swhome.innerHTML=`<span>Library<small>All ${W.length} templates</small></span>`;
+sw.innerHTML=W.map(d=>`<button role="tab" data-r="${esc(d.slug)}"><span class="swdot" style="--h:${DEPT[d.dept]??200}"></span><span>${esc(d.name)}<small>${esc(d.dept)}</small></span></button>`).join('');
+const swTabs=()=>[swhome,...sw.children];
+swrow.onclick=e=>{const b=e.target.closest('[data-r]');if(b)go(b.dataset.r);};
+swrow.onkeydown=e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const bs=swTabs(),i=bs.findIndex(b=>b.getAttribute('aria-selected')==='true');const n=bs[(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length];n.focus();go(n.dataset.r);};
+/* arrows page the strip; a vertical mouse wheel scrolls it sideways; edges fade while more is hidden */
+swprev.onclick=()=>sw.scrollBy({left:-sw.clientWidth*.75,behavior:smooth});
+swnext.onclick=()=>sw.scrollBy({left:sw.clientWidth*.75,behavior:smooth});
+sw.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||sw.scrollWidth<=sw.clientWidth)return;e.preventDefault();sw.scrollLeft+=e.deltaY;},{passive:false});
+const swEdges=()=>{const max=sw.scrollWidth-sw.clientWidth,x=sw.scrollLeft;swrow.classList.toggle('ovf',max>2);swprev.disabled=x<=2;swnext.disabled=x>=max-2;sw.classList.toggle('fl',x>2);sw.classList.toggle('fr',x<max-2);};
+sw.addEventListener('scroll',swEdges,{passive:true});
+new ResizeObserver(swEdges).observe(sw);
+const swShow=b=>{const x=b.offsetLeft-(sw.clientWidth-b.offsetWidth)/2;sw.scrollTo({left:Math.max(0,x),behavior:smooth});};
 const go=r=>{if(location.hash.slice(1)!==r)location.hash=r;else route();};
 
 /* ---------- library (home) ---------- */
@@ -373,7 +394,7 @@ function workflow(D){
 
 function route(){
   const r=location.hash.slice(1),D=W.find(d=>d.slug===r);
-  for(const b of sw.children){const on=b.dataset.r===(D?D.slug:'library');b.setAttribute('aria-selected',on?'true':'false');if(on)b.scrollIntoView({block:'nearest',inline:'center'});}
+  for(const b of swTabs()){const on=b.dataset.r===(D?D.slug:'library');b.setAttribute('aria-selected',on?'true':'false');if(on&&b!==swhome)swShow(b);}
   if(D){document.title=D.name+' · Workflow Library';workflow(D);}else{document.title='Workflow Library · Denis Polishuk';home();}
   window.scrollTo(0,0);
 }
