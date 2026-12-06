@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Validate, docs and site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate data (schema + banned terms)
+        run: python -I -X utf8 scripts/validate.py
+        env:
+          # Optional extra private terms, comma-separated, kept out of the repo
+          BANNED_TERMS: ${{ secrets.BANNED_TERMS }}
+
+      - name: Build docs
+        run: python -I -X utf8 scripts/build_docs.py
+
+      - name: Fail if docs are out of date
+        run: |
+          if [ -n "$(git status --porcelain -- '*.md')" ]; then
+            git status --short -- '*.md'
+            git diff --stat -- '*.md'
+            echo "::error::Generated READMEs are out of date. Run: python -I -X utf8 scripts/build_docs.py and commit the result."
+            exit 1
+          fi
+
+      - name: Build site
+        run: python -I -X utf8 scripts/build_site.py
+
+      - name: Fail if site is out of date
+        run: |
+          if [ -n "$(git status --porcelain -- site)" ]; then
+            git status --short -- site
+            echo "::error::site/ is out of date. Run: python -I -X utf8 scripts/build_site.py and commit the result."
+            exit 1
+          fi
+
+      - name: Upload site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-${{ github.sha }}
+          path: |
+            site/index.html
+            site/library.json
+          retention-days: 30
