@@ -1,0 +1,844 @@
+{
+ "slug": "hr-nudge-engine",
+ "name": "HR Nudge Engine",
+ "dept": "HR",
+ "tagline": "Personal Slack nudges from HRIS reports, sent only after HR checks the preview",
+ "lede": "For HR teams who chase time-off balances and missing timesheets by hand. Upload an HRIS report to Slack, approve a preview, and each employee and manager gets a personal DM; new hires get a welcome message and email.",
+ "case": {
+  "problem": "HR exports time-off and timesheet reports, then chases each person by hand or posts a generic channel reminder that the people who need it ignore.",
+  "steps": [
+   "HR drops the HRIS report into a private Slack channel",
+   "The workflow matches each person and shows HR a preview of who gets what",
+   "After HR approves, each employee and manager gets a personal DM, and every message is logged"
+  ],
+  "time": "HR stops copying figures into individual messages and chasing people who never saw the announcement.",
+  "mistakes": "Each person sees only their own figures, unmatched people go to HR, and nothing is sent before HR approves.",
+  "calm": "HR can cancel any run after the preview, every DM is logged, and failed messages come back to resend."
+ },
+ "stations": [
+  {
+   "name": "Report upload",
+   "sub": "Slack file",
+   "kind": "sys"
+  },
+  {
+   "name": "Match people",
+   "sub": "Code, Zapier Tables",
+   "kind": "sys",
+   "edge": "report"
+  },
+  {
+   "name": "HR approves preview",
+   "sub": "Slack approval",
+   "kind": "human",
+   "edge": "preview"
+  },
+  {
+   "name": "Personal DMs",
+   "sub": "Employee and manager",
+   "kind": "sys",
+   "edge": "approved"
+  },
+  {
+   "name": "Audit log",
+   "sub": "Sub-Zap",
+   "kind": "sys",
+   "edge": "each message"
+  },
+  {
+   "name": "New-hire welcome",
+   "sub": "HRIS to Slack, Gmail",
+   "kind": "sys",
+   "edge": "on start"
+  }
+ ],
+ "decisions": [
+  [
+   "HR approves every run",
+   "A preview shows who gets a message and who is skipped, so HR can send regular or urgent wording, or cancel, before anyone hears from the workflow."
+  ],
+  [
+   "One flow for every report",
+   "Time-off and timesheet reports share every step. Code detects the report type from its columns, so supporting another report means adding one message path."
+  ],
+  [
+   "Personal, never broadcast",
+   "Each employee sees only their own figures, and managers get one message per team member, so no balance ever lands in a shared channel."
+  ],
+  [
+   "Skip rather than guess",
+   "People missing from the employee directory or Slack are held back and listed for HR, instead of being messaged by guesswork or breaking the run."
+  ]
+ ],
+ "highlights": [
+  [
+   "Preview before anyone is messaged",
+   "HR sees counts and skipped names first, so a wrong file or bad match never reaches employees."
+  ],
+  [
+   "Cancel is a real option",
+   "Stopping a run takes one button, and the cancelled run is still recorded with who stopped it."
+  ],
+  [
+   "Two lookups, not one per person",
+   "Directory and Slack members load once per run, keeping large reports fast and within app rate limits."
+  ],
+  [
+   "Every message leaves an audit record",
+   "Each DM is logged with person ID, message type and time; failures alert HR with a link to resend."
+  ],
+  [
+   "Missing people surface, not fail",
+   "Unmatched employees and new hires not yet in Slack reach HR as a to-do instead of an error."
+  ],
+  [
+   "No figures in shared channels",
+   "The preview shows counts and names only; balances appear solely in each person's private DM."
+  ]
+ ],
+ "zaps": [
+  {
+   "name": "Report nudges",
+   "tree": {
+    "kind": "step",
+    "app": "Slack",
+    "action": "file",
+    "label": "HRIS report lands in Slack",
+    "note": "HR drops a time-off or timesheet export into a private HR channel.",
+    "children": [
+     {
+      "kind": "step",
+      "app": "Files",
+      "action": "text_from_file_new",
+      "label": "Extract the report text",
+      "children": [
+       {
+        "kind": "step",
+        "app": "Zapier Tables",
+        "action": "find_record",
+        "label": "Load the employee directory",
+        "note": "One find-many lookup returns person ID, email and manager for everyone.",
+        "children": [
+         {
+          "kind": "step",
+          "app": "Slack",
+          "action": "api_request",
+          "label": "Fetch Slack members once",
+          "note": "A single users.list call, so matching never needs a lookup per person.",
+          "children": [
+           {
+            "kind": "step",
+            "app": "Code",
+            "action": "run",
+            "label": "Code: sort report, match people",
+            "note": "Detects the report type from its columns, keeps balances above your carry-over limit, separates matched people from unmatched ones.",
+            "children": [
+             {
+              "kind": "step",
+              "app": "Slack",
+              "action": "channel_message",
+              "label": "Show HR the run preview",
+              "note": "Report type, counts of employee and manager DMs, and who is skipped and why. No individual figures.",
+              "children": [
+               {
+                "kind": "step",
+                "app": "Human in the Loop",
+                "action": "collect_data",
+                "label": "HR picks send or cancel",
+                "note": "A form with three choices: send regular, send urgent or cancel. Nothing goes out until HR picks one.",
+                "human": true,
+                "children": [
+                 {
+                  "kind": "branch",
+                  "app": "Paths",
+                  "action": "branch",
+                  "label": "Which button?",
+                  "children": [
+                   {
+                    "kind": "path",
+                    "app": "Paths",
+                    "action": "filter",
+                    "label": "Cancel",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Sub-Zap",
+                      "action": "call_subzap",
+                      "label": "Log & alert (shared)",
+                      "note": "Records the cancelled run and who stopped it. Nobody is messaged."
+                     }
+                    ]
+                   },
+                   {
+                    "kind": "path",
+                    "app": "Paths",
+                    "action": "filter",
+                    "label": "Send regular or urgent",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Looping",
+                      "action": "loop_values_line_items",
+                      "label": "Repeat for each matched person",
+                      "note": "Unmatched people already appear in the preview, so only matches are looped.",
+                      "children": [
+                       {
+                        "kind": "branch",
+                        "app": "Paths",
+                        "action": "branch",
+                        "label": "Which message?",
+                        "children": [
+                         {
+                          "kind": "path",
+                          "app": "Paths",
+                          "action": "filter",
+                          "label": "Time-off balance",
+                          "similar": "+2 similar: missing timesheet regular, missing timesheet urgent",
+                          "children": [
+                           {
+                            "kind": "step",
+                            "app": "Slack",
+                            "action": "direct_message",
+                            "label": "Message the employee",
+                            "note": "Their own balance and the carry-over rule, with a nudge to book time off before the year-end cutoff.",
+                            "children": [
+                             {
+                              "kind": "step",
+                              "app": "Slack",
+                              "action": "direct_message",
+                              "label": "Message their manager",
+                              "note": "One message per team member, showing only that person's figures.",
+                              "children": [
+                               {
+                                "kind": "branch",
+                                "app": "Paths",
+                                "action": "branch",
+                                "label": "Succeeded?",
+                                "children": [
+                                 {
+                                  "kind": "path",
+                                  "app": "Paths",
+                                  "action": "filter",
+                                  "label": "Yes",
+                                  "children": [
+                                   {
+                                    "kind": "step",
+                                    "app": "Sub-Zap",
+                                    "action": "call_subzap",
+                                    "label": "Log & alert (shared)",
+                                    "note": "Records each DM: run, person ID, message type and time."
+                                   }
+                                  ]
+                                 },
+                                 {
+                                  "kind": "path",
+                                  "app": "Paths",
+                                  "action": "filter",
+                                  "label": "Failed",
+                                  "children": [
+                                   {
+                                    "kind": "step",
+                                    "app": "Sub-Zap",
+                                    "action": "call_subzap",
+                                    "label": "Log & alert (shared)",
+                                    "note": "Records the failed DM and alerts HR with a link to resend it manually."
+                                   }
+                                  ]
+                                 }
+                                ]
+                               }
+                              ]
+                             }
+                            ]
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "New-hire welcome",
+   "tree": {
+    "kind": "step",
+    "app": "HRIS",
+    "action": "employee_joined",
+    "label": "HRIS marks a new starter",
+    "children": [
+     {
+      "kind": "filter",
+      "app": "Filter",
+      "action": "filter",
+      "label": "Only chosen locations",
+      "note": "Continues only for hires in the locations or teams you pick.",
+      "children": [
+       {
+        "kind": "step",
+        "app": "Delay",
+        "action": "delay_until",
+        "label": "Wait until days after start",
+        "note": "Delays until the start date plus the number of days you set.",
+        "children": [
+         {
+          "kind": "step",
+          "app": "Slack",
+          "action": "user_by_email",
+          "label": "Look up hire in Slack",
+          "note": "Continues even with no match, so a missing account can be reported.",
+          "children": [
+           {
+            "kind": "branch",
+            "app": "Paths",
+            "action": "branch",
+            "label": "In Slack yet?",
+            "children": [
+             {
+              "kind": "path",
+              "app": "Paths",
+              "action": "filter",
+              "label": "Found",
+              "children": [
+               {
+                "kind": "step",
+                "app": "Slack",
+                "action": "direct_message",
+                "label": "Send HR's welcome message",
+                "note": "Introduces the people team, benefits, perks and upcoming events.",
+                "children": [
+                 {
+                  "kind": "step",
+                  "app": "Sub-Zap",
+                  "action": "call_subzap",
+                  "label": "Log & alert (shared)",
+                  "note": "Records the welcome DM: run, person ID, message type and time."
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "kind": "path",
+              "app": "Paths",
+              "action": "filter",
+              "label": "Not found",
+              "children": [
+               {
+                "kind": "step",
+                "app": "Sub-Zap",
+                "action": "call_subzap",
+                "label": "Log & alert (shared)",
+                "note": "Recorded as skipped; the alert asks HR to welcome them personally."
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "New-hire email",
+   "tree": {
+    "kind": "step",
+    "app": "HRIS",
+    "action": "employee_joined",
+    "label": "HRIS marks a new starter",
+    "children": [
+     {
+      "kind": "step",
+      "app": "Gmail",
+      "action": "send_email",
+      "label": "Send the welcome email",
+      "children": [
+       {
+        "kind": "branch",
+        "app": "Paths",
+        "action": "branch",
+        "label": "Email sent?",
+        "children": [
+         {
+          "kind": "path",
+          "app": "Paths",
+          "action": "filter",
+          "label": "Sent",
+          "children": [
+           {
+            "kind": "step",
+            "app": "Sub-Zap",
+            "action": "call_subzap",
+            "label": "Log & alert (shared)",
+            "note": "Each welcome email gets an audit record, so no separate confirmation is needed."
+           }
+          ]
+         },
+         {
+          "kind": "path",
+          "app": "Paths",
+          "action": "filter",
+          "label": "Failed",
+          "children": [
+           {
+            "kind": "step",
+            "app": "Sub-Zap",
+            "action": "call_subzap",
+            "label": "Log & alert (shared)",
+            "note": "Records the failure and alerts HR with a link to the run."
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "addons": {
+  "headline": "Add-ons turn each run into a feedback loop: repeat misses escalate, follow-through is measured, leaders get a time-off health view, and new hires get check-ins.",
+  "ideas": [
+   {
+    "title": "Escalate repeat misses automatically",
+    "trend": "Escalation ladders in HR operations",
+    "what": "Keeps a reminder history in Zapier Tables. People flagged again are marked in HR's preview, and once HR approves, their skip-level manager gets a factual DM.",
+    "value": "Chronic timesheet gaps and leave hoarding reach someone who can fix them, without HR chasing by hand.",
+    "effort": "S"
+   },
+   {
+    "title": "Measure whether nudges work",
+    "trend": "Closing the loop on automation value",
+    "what": "Each run compares the new report with past reminders: who filled in timesheets or took leave after a nudge, by wording and report type.",
+    "value": "HR sees which messages change behaviour and can show what the workflow is worth.",
+    "effort": "S"
+   },
+   {
+    "title": "Monthly time-off health digest",
+    "trend": "Proactive people insights on burnout risk",
+    "what": "A digest gathers every run; AI writes a team-level summary for people leaders: days above carry-over, repeat misses, follow-through trend. No individual balances.",
+    "value": "Leaders spot burnout risk and a year-end leave crunch by team while there is still time to act.",
+    "effort": "M"
+   },
+   {
+    "title": "New-hire milestone check-ins",
+    "trend": "Agentic onboarding check-ins, early attrition signals",
+    "what": "Sends a short check-in form by Slack DM at set milestones in a hire's first months; AI tags mood and themes; at-risk hires go to HR.",
+    "value": "A struggling new hire gets a human conversation early, while there is still time to help.",
+    "effort": "M"
+   },
+   {
+    "title": "Agent answers nudge replies",
+    "trend": "Slack HR agents grounded in policy",
+    "what": "When an employee replies, a Zapier Agent answers carry-over and timesheet questions from policy docs and their own figures; sensitive questions go to HR.",
+    "value": "Fewer repeat questions for HR after each run, and employees act on the nudge sooner.",
+    "effort": "M"
+   }
+  ],
+  "sources": [
+   [
+    "What is holiday hoarding, and how can companies stop it before it leads to burnout?",
+    "https://www.uctoday.com/employee-engagement-recognition/what-is-holiday-hoarding-and-how-can-companies-stop-it-before-it-leads-to-burnout/"
+   ],
+   [
+    "Weekly timesheet governance playbook",
+    "https://myhours.com/articles/weekly-timesheet-governance-playbook"
+   ],
+   [
+    "Enso by Culture Amp announcement",
+    "https://www.cultureamp.com/company/announcements/enso-by-culture-amp-news"
+   ],
+   [
+    "AI vs manual onboarding",
+    "https://www.qualtrics.com/articles/employee-experience/ai-vs-manual-onboarding/"
+   ],
+   [
+    "HR policy Q&A agent: instant answers from your HR knowledge base",
+    "https://zapier.com/templates/details/hr-policy-q-a-agent-instant-answers-from-your-hr-knowledge-base"
+   ],
+   [
+    "HR automation ideas, from AI agents to simpler workflows",
+    "https://zapier.com/blog/hr-automation/"
+   ]
+  ],
+  "zaps": [
+   {
+    "name": "Report nudges",
+    "tree": {
+     "kind": "step",
+     "app": "Slack",
+     "action": "file",
+     "label": "HRIS report lands in Slack",
+     "note": "HR drops a time-off or timesheet export into a private HR channel.",
+     "children": [
+      {
+       "kind": "stub",
+       "label": "Same steps as the core workflow",
+       "note": "Extract the report, load the directory and Slack members, sort the report and match people.",
+       "children": [
+        {
+         "kind": "step",
+         "app": "Zapier Tables",
+         "action": "find_record",
+         "label": "Load past nudge history",
+         "note": "Everyone nudged in earlier runs of this report type, with the date and wording used.",
+         "new": true,
+         "children": [
+          {
+           "kind": "step",
+           "app": "Code",
+           "action": "run",
+           "label": "Code: flag repeats, follow-through",
+           "note": "Marks people flagged again since their last nudge, and counts who left the report after being nudged.",
+           "new": true,
+           "children": [
+            {
+             "kind": "step",
+             "app": "Slack",
+             "action": "channel_message",
+             "label": "Show HR the run preview",
+             "note": "Report type, DM counts, who is skipped and why, plus repeat flags. No individual figures.",
+             "children": [
+              {
+               "kind": "step",
+               "app": "Human in the Loop",
+               "action": "collect_data",
+               "label": "HR picks send or cancel",
+               "note": "A form with three choices: send regular, send urgent or cancel. Nothing goes out until HR picks one.",
+               "human": true,
+               "children": [
+                {
+                 "kind": "stub",
+                 "label": "Same steps as the core workflow",
+                 "note": "Cancel path, then the per-person loop with employee DM, manager DM and shared logging.",
+                 "children": [
+                  {
+                   "kind": "step",
+                   "app": "Zapier Tables",
+                   "action": "create_record",
+                   "label": "Save nudge history",
+                   "note": "Person ID, report type, wording, run date and repeat count, for the next run to compare against.",
+                   "new": true,
+                   "children": [
+                    {
+                     "kind": "branch",
+                     "app": "Paths",
+                     "action": "branch",
+                     "label": "What else applies?",
+                     "note": "Every matching path runs, so a repeat miss is escalated and still counted.",
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "path",
+                       "app": "Paths",
+                       "action": "filter",
+                       "label": "Flagged again",
+                       "new": true,
+                       "children": [
+                        {
+                         "kind": "step",
+                         "app": "Slack",
+                         "action": "direct_message",
+                         "label": "Escalate to skip-level manager",
+                         "note": "Facts only: person, report type, runs in a row, suggested next step. HR saw the name in the approved preview.",
+                         "new": true
+                        }
+                       ]
+                      },
+                      {
+                       "kind": "path",
+                       "app": "Paths",
+                       "action": "filter",
+                       "label": "Every person",
+                       "new": true,
+                       "children": [
+                        {
+                         "kind": "step",
+                         "app": "Digest",
+                         "action": "append_entry",
+                         "label": "Add to monthly digest",
+                         "note": "Team, report type, repeat flag and follow-through. The digest is released once a month.",
+                         "new": true
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "New-hire check-ins",
+    "tree": {
+     "kind": "step",
+     "app": "Schedule",
+     "action": "everyDay",
+     "label": "Every weekday morning",
+     "new": true,
+     "children": [
+      {
+       "kind": "step",
+       "app": "Zapier Tables",
+       "action": "find_record",
+       "label": "Find check-ins due today",
+       "note": "New hires who reach one of your check-in milestones today, from a new-hire table.",
+       "new": true,
+       "children": [
+        {
+         "kind": "step",
+         "app": "Looping",
+         "action": "loop_values_line_items",
+         "label": "Repeat for each due hire",
+         "new": true,
+         "children": [
+          {
+           "kind": "step",
+           "app": "Human in the Loop",
+           "action": "collect_data",
+           "label": "Check-in form by DM",
+           "note": "Short questions: how settled they feel, what is still unclear, what is blocking them. Waits a few days.",
+           "human": true,
+           "new": true,
+           "children": [
+            {
+             "kind": "branch",
+             "app": "Paths",
+             "action": "branch",
+             "label": "Answered?",
+             "new": true,
+             "children": [
+              {
+               "kind": "path",
+               "app": "Paths",
+               "action": "filter",
+               "label": "No reply",
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "Slack",
+                 "action": "direct_message",
+                 "label": "Nudge their manager",
+                 "note": "Suggests a personal check-in this week. A missing reply is noted, not treated as a problem.",
+                 "new": true
+                }
+               ]
+              },
+              {
+               "kind": "path",
+               "app": "Paths",
+               "action": "filter",
+               "label": "Answered",
+               "new": true,
+               "children": [
+                {
+                 "kind": "step",
+                 "app": "AI by Zapier",
+                 "action": "get_completion",
+                 "label": "AI: tag mood and themes",
+                 "note": "Structured output: settling score, themes such as tools or workload, at-risk yes or no, and confidence.",
+                 "ai": true,
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "branch",
+                   "app": "Paths",
+                   "action": "branch",
+                   "label": "What did AI find?",
+                   "new": true,
+                   "children": [
+                    {
+                     "kind": "path",
+                     "app": "Paths",
+                     "action": "filter",
+                     "label": "On track",
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "step",
+                       "app": "Zapier Tables",
+                       "action": "update_record",
+                       "label": "Save the check-in result",
+                       "note": "Score and themes only, so HR can see which onboarding topics come up most.",
+                       "new": true
+                      }
+                     ]
+                    },
+                    {
+                     "kind": "path",
+                     "app": "Paths",
+                     "action": "filter",
+                     "label": "At risk",
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "step",
+                       "app": "Slack",
+                       "action": "request_approval",
+                       "label": "HR chooses a follow-up",
+                       "note": "Answers plus AI themes. HR picks: talk to them, brief the manager on themes only, or no action.",
+                       "human": true,
+                       "new": true,
+                       "children": [
+                        {
+                         "kind": "step",
+                         "app": "Sub-Zap",
+                         "action": "call_subzap",
+                         "label": "Log & alert (shared)",
+                         "note": "Records the check-in, HR's choice and who made it.",
+                         "new": true
+                        }
+                       ]
+                      }
+                     ]
+                    },
+                    {
+                     "kind": "path",
+                     "app": "Paths",
+                     "action": "filter",
+                     "label": "Invalid or unsure",
+                     "new": true,
+                     "children": [
+                      {
+                       "kind": "step",
+                       "app": "Slack",
+                       "action": "direct_message",
+                       "label": "HR reads the answers",
+                       "note": "Raw answers go to HR privately; the manager never sees them directly.",
+                       "human": true,
+                       "new": true
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "Monthly time-off summary",
+    "tree": {
+     "app": "Schedule",
+     "action": "everyMonth",
+     "label": "First day of the month",
+     "new": true,
+     "children": [
+      {
+       "app": "Digest",
+       "action": "release_existing",
+       "label": "Release the monthly digest",
+       "new": true,
+       "note": "Everything collected from last month's runs, in one batch.",
+       "children": [
+        {
+         "kind": "step",
+         "app": "AI by Zapier",
+         "action": "get_completion",
+         "label": "AI: time-off health summary",
+         "note": "Structured output per team: days above carry-over, repeat misses, follow-through trend and a few plain-language takeaways.",
+         "ai": true,
+         "new": true,
+         "children": [
+          {
+           "kind": "branch",
+           "app": "Paths",
+           "action": "branch",
+           "label": "Valid output?",
+           "new": true,
+           "children": [
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "Valid",
+             "new": true,
+             "children": [
+              {
+               "kind": "step",
+               "app": "Slack",
+               "action": "channel_message",
+               "label": "Share with people leaders",
+               "note": "Team-level figures only, never individual balances or names.",
+               "new": true
+              }
+             ]
+            },
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "Invalid or unsure",
+             "new": true,
+             "children": [
+              {
+               "kind": "step",
+               "app": "Slack",
+               "action": "direct_message",
+               "label": "HR checks the summary",
+               "note": "The raw digest and AI draft go to HR to correct and share by hand.",
+               "human": true,
+               "new": true
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
