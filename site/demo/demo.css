@@ -42,7 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .outcome[hidden]{display:none}
 .outcome .otitle{font:800 20px/1.2 "Red Hat Display",sans-serif}
 .outcome .btn{margin-top:6px}
-.o-rep{border-left-color:var(--hu)}.o-owner{border-left-color:var(--hu)}.o-manual{border-left-color:var(--warn)}.o-error{border-left-color:var(--bad)}
+.o-person{border-left-color:var(--hu)}.o-ok{border-left-color:var(--new)}.o-manual{border-left-color:var(--warn)}.o-error{border-left-color:var(--bad)}
 .step{position:relative;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .step.role-ai{border-left:5px solid var(--ai)}
 .step.role-human{border-left:5px solid var(--hu)}
@@ -169,7 +169,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .node:focus-visible{outline:none}
 .node:focus-visible .card{outline:3px solid var(--hu);outline-offset:3px}
 .cv-toast{position:absolute;bottom:10px;right:10px;margin:0;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;font-weight:700;max-width:calc(100% - 20px)}
-.cv-toast.o-rep,.cv-toast.o-owner{border-color:var(--hu);color:var(--hu)}.cv-toast.o-manual{border-color:var(--warn);color:var(--warn)}.cv-toast.o-error{border-color:var(--bad);color:var(--bad)}
+.cv-toast.o-person{border-color:var(--hu);color:var(--hu)}.cv-toast.o-ok{border-color:var(--new);color:var(--new)}.cv-toast.o-manual{border-color:var(--warn);color:var(--warn)}.cv-toast.o-error{border-color:var(--bad);color:var(--bad)}
 .cv-zoom{position:absolute;left:10px;bottom:10px;display:flex;gap:4px}
 .cv-zoom button{min-width:44px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer}
 

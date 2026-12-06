@@ -177,6 +177,42 @@ def scan_docs():
                     err(f'{p.relative_to(ROOT).as_posix()}:{n}', f'history word {m.group(0)!r}')
 
 
+# Demo pages run in visitors' browsers, so their code is held to fixed rules (docs/demo-style-guide.md).
+DEMO_CSP = ("default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; "
+            "font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'none'; base-uri 'none'; "
+            "form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'")
+DEMO_BANNED = re.compile(r'innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new\s+Function|'
+                         r'set(?:Timeout|Interval)\s*\(\s*[\'"`]|\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|'
+                         r'sendBeacon|localStorage|sessionStorage|indexedDB|document\.cookie|\bimport\s*\(|'
+                         r'location\.(?:search|hash)|<input|<textarea|<select|<form|<iframe|<script(?![^>]*\bsrc=)')
+
+
+def strip_js_comments(src):
+    src = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), src, flags=re.S)
+    return re.sub(r'(^|[^:])//[^\n]*', r'\1', src)
+
+
+def check_demos():
+    demo = ROOT / 'site' / 'demo'
+    for p in sorted(demo.glob('*.js')):
+        for n, line in enumerate(strip_js_comments(p.read_text(encoding='utf-8')).splitlines(), 1):
+            m = DEMO_BANNED.search(line)
+            if m:
+                err(f'site/demo/{p.name}:{n}', f'not allowed in demo code: {m.group(0)!r}')
+    for p in sorted(demo.glob('*.html')):
+        src = p.read_text(encoding='utf-8')
+        at = f'site/demo/{p.name}'
+        if f'content="{DEMO_CSP}"' not in src:
+            err(at, 'demo page must carry the standard Content-Security-Policy meta tag')
+        if not re.search(r'<script src="canvas\.js\?v=\d+" defer></script>', src):
+            err(at, 'demo page must load the shared canvas.js')
+        if '<main id="demo"></main>' not in src:
+            err(at, 'demo page must have an empty <main id="demo"></main> for the engine')
+        m = DEMO_BANNED.search(re.sub(r'<!--.*?-->', '', src, flags=re.S))
+        if m:
+            err(at, f'not allowed in a demo page: {m.group(0)!r}')
+
+
 def main():
     slugs = load_json(CATALOG).get('templates') or []
     if len(set(slugs)) != len(slugs):
@@ -198,6 +234,7 @@ def main():
         check_tree(z['tree'], f"shared[{z.get('name')}]")
     scan(shared, 'shared')
     scan_docs()
+    check_demos()
     if errors:
         print(f'validate: {len(errors)} problem(s)')
         print('\n'.join('  ' + e for e in errors))
