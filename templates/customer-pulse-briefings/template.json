@@ -1,0 +1,937 @@
+{
+ "slug": "customer-pulse-briefings",
+ "name": "Customer Pulse Briefings",
+ "dept": "Customer Experience",
+ "tagline": "Every support conversation read by AI, rolled into daily, weekly and monthly briefs",
+ "lede": "For customer experience teams that want leaders to hear every customer, not a sample. AI reads each helpdesk conversation every night and builds daily, weekly and monthly voice-of-customer briefs per product line, checked before they go out by email and Slack.",
+ "case": {
+  "problem": "Leaders hear about support through a small hand-read sample of conversations, so trends surface late and depend on who did the reading.",
+  "steps": [
+   "AI writes a structured snapshot of every support conversation each night",
+   "Daily and weekly briefs per product line arrive by email and Slack",
+   "A monthly brief, approved by a CX lead, sums up the month for leaders"
+  ],
+  "time": "Nobody hand-samples tickets or writes the recurring support reports.",
+  "mistakes": "Every conversation is read, so a small but growing issue is not lost to sampling, and malformed AI output never ships.",
+  "calm": "Briefs arrive on schedule without anyone assembling them, and a failed night raises an alert instead of leaving a silent gap."
+ },
+ "stations": [
+  {
+   "name": "Support conversations",
+   "sub": "Helpdesk",
+   "kind": "sys"
+  },
+  {
+   "name": "Conversation snapshot",
+   "sub": "AI per conversation",
+   "kind": "ai",
+   "edge": "transcript and rating"
+  },
+  {
+   "name": "Snapshot table",
+   "sub": "Zapier Tables",
+   "kind": "sys",
+   "edge": "every night"
+  },
+  {
+   "name": "Layered briefs",
+   "sub": "AI per product line",
+   "kind": "ai",
+   "edge": "rolled up"
+  },
+  {
+   "name": "Lead review",
+   "sub": "Slack",
+   "kind": "human",
+   "edge": "checked drafts"
+  },
+  {
+   "name": "Leaders and teams",
+   "sub": "Gmail, Slack, Google Sheets",
+   "kind": "human",
+   "edge": "approved briefs"
+  }
+ ],
+ "decisions": [
+  [
+   "Read every conversation",
+   "A hand-read sample misses rare but serious problems. Summarizing every conversation means a small, growing issue shows up in the brief, not weeks later."
+  ],
+  [
+   "Briefs build on each other",
+   "Snapshots feed the daily brief, dailies feed the weekly, weeklies feed the monthly. Every AI call stays small and the trend line stays consistent."
+  ],
+  [
+   "One workflow, many product lines",
+   "The product line is a loop input with its own recipients and channel, so adding a line is a settings change and one prompt edit applies everywhere."
+  ],
+  [
+   "Checked before anyone reads it",
+   "Every AI step returns structured fields that are validated before saving or sending, and the leadership brief waits for a CX lead's approval."
+  ]
+ ],
+ "highlights": [
+  [
+   "Failed fetches alert, never vanish",
+   "A failed helpdesk call logs and alerts with the product line, so the night is rerun instead of missing."
+  ],
+  [
+   "Every snapshot traces to its conversation",
+   "Conversation ID, product line and rating are stored with each snapshot, so any claim in a brief can be checked."
+  ],
+  [
+   "Structured output checked before sending",
+   "Empty or malformed AI output is held for a person instead of being emailed to leaders."
+  ],
+  [
+   "Human approval for leadership briefs",
+   "The monthly brief reaches leadership only after a CX lead approves it in Slack."
+  ],
+  [
+   "Monthly run checks its inputs",
+   "The monthly brief stops with an alert when weekly brief text is missing, rather than summarizing gaps."
+  ],
+  [
+   "Honest, fair prompts",
+   "Briefs say plainly when no product issue was found, and agent handling is judged on evidence."
+  ]
+ ],
+ "zaps": [
+  {
+   "name": "Nightly snapshots",
+   "tree": {
+    "kind": "step",
+    "app": "Schedule",
+    "action": "everyDay",
+    "label": "Every night",
+    "note": "Runs once a night, after the support day closes.",
+    "children": [
+     {
+      "kind": "step",
+      "app": "Code",
+      "action": "run",
+      "label": "Code: pull yesterday's conversations",
+      "note": "Calls the helpdesk API for each product line's queues, tags every conversation with its line and reports any failed call.",
+      "children": [
+       {
+        "kind": "branch",
+        "app": "Paths",
+        "action": "branch",
+        "label": "Helpdesk calls succeeded?",
+        "children": [
+         {
+          "kind": "path",
+          "app": "Paths",
+          "action": "filter",
+          "label": "Yes",
+          "children": [
+           {
+            "kind": "filter",
+            "app": "Filter",
+            "action": "filter",
+            "label": "Continue only with conversations",
+            "note": "Ends quietly on a night with no new conversations.",
+            "children": [
+             {
+              "kind": "step",
+              "app": "Looping",
+              "action": "loop_values_line_items",
+              "label": "Repeat per conversation",
+              "note": "Runs the steps below once for each conversation.",
+              "children": [
+               {
+                "kind": "step",
+                "app": "Helpdesk",
+                "action": "api_request",
+                "label": "Fetch the full thread",
+                "note": "Direct API call for every message in the conversation.",
+                "children": [
+                 {
+                  "kind": "step",
+                  "app": "Helpdesk",
+                  "action": "api_request",
+                  "label": "Fetch rating and comment",
+                  "note": "Direct API call for the customer's satisfaction score and free-text comment.",
+                  "children": [
+                   {
+                    "kind": "step",
+                    "app": "Formatter",
+                    "action": "util_line_item",
+                    "label": "Build one transcript",
+                    "note": "Joins messages, rating and comment into a single text for the AI step.",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "AI by Zapier",
+                      "action": "get_completion",
+                      "label": "AI: summarize the conversation",
+                      "ai": true,
+                      "note": "Structured fields: issue, product area, outcome and agent handling. The prompt asks for a fair, evidence-based view of the agent.",
+                      "children": [
+                       {
+                        "kind": "branch",
+                        "app": "Paths",
+                        "action": "branch",
+                        "label": "Valid output?",
+                        "children": [
+                         {
+                          "kind": "path",
+                          "app": "Paths",
+                          "action": "filter",
+                          "label": "Valid",
+                          "note": "Every field filled and product area from the allowed list.",
+                          "children": [
+                           {
+                            "kind": "step",
+                            "app": "Zapier Tables",
+                            "action": "create_record",
+                            "label": "Store the snapshot",
+                            "note": "Keeps conversation ID, product line and rating with it, so any brief traces back to real conversations."
+                           }
+                          ]
+                         },
+                         {
+                          "kind": "path",
+                          "app": "Paths",
+                          "action": "filter",
+                          "label": "Invalid or unsure",
+                          "children": [
+                           {
+                            "kind": "step",
+                            "app": "Zapier Tables",
+                            "action": "create_record",
+                            "label": "Park for review",
+                            "human": true,
+                            "note": "Saves conversation ID and raw output flagged for review; briefs skip it until a CX lead corrects it.",
+                            "children": [
+                             {
+                              "kind": "step",
+                              "app": "Sub-Zap",
+                              "action": "call_subzap",
+                              "label": "Log & alert (shared)",
+                              "note": "Posts a link to the flagged conversation for the CX team."
+                             }
+                            ]
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "kind": "path",
+          "app": "Paths",
+          "action": "filter",
+          "label": "Failed",
+          "children": [
+           {
+            "kind": "step",
+            "app": "Sub-Zap",
+            "action": "call_subzap",
+            "label": "Log & alert (shared)",
+            "note": "Records the failed night and product line and alerts Slack, so the night is rerun rather than missing."
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "Daily brief",
+   "tree": {
+    "kind": "step",
+    "app": "Schedule",
+    "action": "everyDay",
+    "label": "Every morning",
+    "note": "Runs after the nightly snapshots. The weekly brief uses the same steps on a weekly timer, reading the week's daily briefs.",
+    "children": [
+     {
+      "kind": "step",
+      "app": "Looping",
+      "action": "loop_values_line_items",
+      "label": "Repeat per product line",
+      "note": "Each product line carries its own recipients and Slack channel, so one prompt change applies everywhere.",
+      "children": [
+       {
+        "kind": "step",
+        "app": "Formatter",
+        "action": "datetime_line_item",
+        "label": "Work out yesterday's date",
+        "note": "Sets the date range for the lookup.",
+        "children": [
+         {
+          "kind": "step",
+          "app": "Zapier Tables",
+          "action": "find_record",
+          "label": "Gather yesterday's snapshots",
+          "note": "This product line only, leaving out snapshots still waiting for review.",
+          "children": [
+           {
+            "kind": "step",
+            "app": "AI by Zapier",
+            "action": "get_completion",
+            "label": "AI: write the daily brief",
+            "ai": true,
+            "note": "One structured call returns the brief, a few executive bullets and whether a product issue showed up.",
+            "children": [
+             {
+              "kind": "branch",
+              "app": "Paths",
+              "action": "branch",
+              "label": "Valid output?",
+              "children": [
+               {
+                "kind": "path",
+                "app": "Paths",
+                "action": "filter",
+                "label": "Valid",
+                "note": "Brief and bullets present; issue flag is yes or no.",
+                "children": [
+                 {
+                  "kind": "step",
+                  "app": "Gmail",
+                  "action": "send_email",
+                  "label": "Send the brief by email",
+                  "note": "Recipient list comes from the product line's settings.",
+                  "children": [
+                   {
+                    "kind": "step",
+                    "app": "Formatter",
+                    "action": "text_line_item",
+                    "label": "Shape for Slack",
+                    "note": "Turns the brief into Slack formatting.",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Slack",
+                      "action": "channel_message",
+                      "label": "Share in team channel",
+                      "note": "Channel comes from the product line's settings.",
+                      "children": [
+                       {
+                        "kind": "step",
+                        "app": "Google Sheets",
+                        "action": "add_row",
+                        "label": "Add to history sheet",
+                        "note": "One row per brief: product line, date, snapshot count and executive bullets.",
+                        "children": [
+                         {
+                          "kind": "step",
+                          "app": "Zapier Tables",
+                          "action": "create_record",
+                          "label": "Keep the daily brief",
+                          "note": "Stored with product line and snapshot count as input for the weekly brief."
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "kind": "path",
+                "app": "Paths",
+                "action": "filter",
+                "label": "Invalid or unsure",
+                "children": [
+                 {
+                  "kind": "step",
+                  "app": "Slack",
+                  "action": "direct_message",
+                  "label": "Draft goes to CX lead",
+                  "human": true,
+                  "note": "No email goes out; the CX lead sees the draft and the reason, edits it and sends it.",
+                  "children": [
+                   {
+                    "kind": "step",
+                    "app": "Sub-Zap",
+                    "action": "call_subzap",
+                    "label": "Log & alert (shared)",
+                    "note": "Records the held brief for this product line in the audit table."
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "Weekly brief",
+   "tree": {
+    "app": "Schedule",
+    "action": "everyWeek",
+    "label": "Every Monday morning",
+    "children": [
+     {
+      "app": "Zapier Tables",
+      "action": "find_records",
+      "label": "Gather the week's daily briefs",
+      "note": "Reads the seven stored daily briefs instead of raw conversations, so the AI call stays small.",
+      "children": [
+       {
+        "kind": "stub",
+        "label": "Same steps as the daily brief",
+        "note": "AI writes the weekly brief, output is checked, then email, Slack and the history table."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "Monthly brief",
+   "tree": {
+    "kind": "step",
+    "app": "Schedule",
+    "action": "everyMonth",
+    "label": "Start of each month",
+    "note": "Runs once a month for the month just ended.",
+    "children": [
+     {
+      "kind": "step",
+      "app": "Looping",
+      "action": "loop_values_line_items",
+      "label": "Repeat per product line",
+      "note": "Each product line carries its own leadership list and Slack channel.",
+      "children": [
+       {
+        "kind": "step",
+        "app": "Formatter",
+        "action": "datetime_line_item",
+        "label": "Set last month's range",
+        "note": "Sets the date range for the lookup.",
+        "children": [
+         {
+          "kind": "step",
+          "app": "Zapier Tables",
+          "action": "find_record",
+          "label": "Gather the month's weekly briefs",
+          "note": "Pulls this product line's weekly brief text, not just the conversation counts.",
+          "children": [
+           {
+            "kind": "branch",
+            "app": "Paths",
+            "action": "branch",
+            "label": "Weekly briefs complete?",
+            "children": [
+             {
+              "kind": "path",
+              "app": "Paths",
+              "action": "filter",
+              "label": "Complete",
+              "note": "Every week of the month has a brief with text.",
+              "children": [
+               {
+                "kind": "step",
+                "app": "AI by Zapier",
+                "action": "get_completion",
+                "label": "AI: write the monthly brief",
+                "ai": true,
+                "note": "Structured fields: brief, executive bullets and how the end of the month compares with its start.",
+                "children": [
+                 {
+                  "kind": "branch",
+                  "app": "Paths",
+                  "action": "branch",
+                  "label": "Valid output?",
+                  "children": [
+                   {
+                    "kind": "path",
+                    "app": "Paths",
+                    "action": "filter",
+                    "label": "Valid",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Slack",
+                      "action": "request_approval",
+                      "label": "CX lead approves the draft",
+                      "human": true,
+                      "note": "The CX lead reads the draft in Slack. Approval sends it on; a rejection stops the run with the reason in the thread.",
+                      "children": [
+                       {
+                        "kind": "step",
+                        "app": "Gmail",
+                        "action": "send_email",
+                        "label": "Send to leadership",
+                        "note": "Goes out only after approval, to the product line's leadership list.",
+                        "children": [
+                         {
+                          "kind": "step",
+                          "app": "Formatter",
+                          "action": "text_line_item",
+                          "label": "Shape for Slack",
+                          "note": "Turns the brief into Slack formatting.",
+                          "children": [
+                           {
+                            "kind": "step",
+                            "app": "Slack",
+                            "action": "channel_message",
+                            "label": "Share in team channel",
+                            "note": "Channel comes from the product line's settings.",
+                            "children": [
+                             {
+                              "kind": "step",
+                              "app": "Google Sheets",
+                              "action": "add_row",
+                              "label": "Add to history sheet",
+                              "note": "Records the product line and who approved the brief.",
+                              "children": [
+                               {
+                                "kind": "step",
+                                "app": "Zapier Tables",
+                                "action": "create_record",
+                                "label": "Keep the monthly brief",
+                                "note": "Stored with product line, approver and approval time."
+                               }
+                              ]
+                             }
+                            ]
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   },
+                   {
+                    "kind": "path",
+                    "app": "Paths",
+                    "action": "filter",
+                    "label": "Invalid or unsure",
+                    "children": [
+                     {
+                      "kind": "step",
+                      "app": "Sub-Zap",
+                      "action": "call_subzap",
+                      "label": "Log & alert (shared)",
+                      "note": "Nothing reaches leadership; the alert hands the CX lead the draft to rewrite."
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             {
+              "kind": "path",
+              "app": "Paths",
+              "action": "filter",
+              "label": "Incomplete",
+              "children": [
+               {
+                "kind": "step",
+                "app": "Sub-Zap",
+                "action": "call_subzap",
+                "label": "Log & alert (shared)",
+                "note": "Stops before the AI call and flags which product line is missing weekly brief text."
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "addons": {
+  "headline": "Turn the briefs into action: flag emerging product issues and at-risk customers the morning they appear, then follow each issue to its fix.",
+  "ideas": [
+   {
+    "title": "Emerging issue alert",
+    "trend": "Proactive anomaly detection on support conversations",
+    "what": "Each morning, snapshot counts per product area are compared with a rolling baseline; a spike opens an issue record and alerts the product team.",
+    "value": "Product teams hear about a breaking issue the next morning, not in the next weekly brief.",
+    "effort": "M"
+   },
+   {
+    "title": "At-risk customer follow-up",
+    "trend": "Churn signals caught inside support conversations",
+    "what": "The snapshot also flags cancel intent, repeat contacts or an unresolved low rating; the conversation is tagged and a support lead gets a follow-up task.",
+    "value": "Unhappy customers get a personal follow-up while their conversation is still fresh.",
+    "effort": "S"
+   },
+   {
+    "title": "Issue follow-through loop",
+    "trend": "Closed-loop voice of customer analytics",
+    "what": "Every alerted issue stays in a tracker with owner and status; the monthly brief reports conversation volume before and after each fix.",
+    "value": "Leaders see which customer problems were fixed and whether the fix actually reduced contacts.",
+    "effort": "M"
+   },
+   {
+    "title": "Weekly snapshot spot-check",
+    "trend": "LLM-as-judge evaluation calibrated by humans",
+    "what": "A weekly sample, weighted toward low ratings and flagged conversations, is scored by a second AI judge and a CX lead; agreement is tracked in Zapier Tables.",
+    "value": "Shows whether the snapshots leaders rely on stay accurate as prompts and models change.",
+    "effort": "M"
+   },
+   {
+    "title": "Ask the customer voice",
+    "trend": "Chatbots grounded in company data",
+    "what": "A Zapier Chatbot reads the snapshot table, so product and marketing teams can ask what customers said about a feature, with conversation IDs cited.",
+    "value": "Teams outside customer experience answer their own customer questions without waiting for the next brief.",
+    "effort": "S"
+   }
+  ],
+  "sources": [
+   [
+    "Notify on churn risk trial tickets to support responders (Zapier)",
+    "https://zapier.com/automations/customer-service-success/customer-support-operations/ticket-routing/notify-on-churn-risk-trial-tickets-to-support-responders"
+   ],
+   [
+    "LLM-as-a-judge production monitoring (Langfuse)",
+    "https://langfuse.com/blog/2026-04-01-llm-as-a-judge-production-monitoring"
+   ],
+   [
+    "How to calibrate LLM judges in production (Galileo)",
+    "https://galileo.ai/blog/calibrate-llm-judge-human-annotations"
+   ],
+   [
+    "How AI is changing what voice of customer actually means (Chattermill)",
+    "https://chattermill.com/blog/how-ai-is-changing-what-voice-of-customer-actually-means"
+   ]
+  ],
+  "zaps": [
+   {
+    "name": "Nightly snapshots",
+    "tree": {
+     "kind": "step",
+     "app": "Schedule",
+     "action": "everyDay",
+     "label": "Every night",
+     "note": "Runs once a night, after the support day closes.",
+     "children": [
+      {
+       "kind": "stub",
+       "label": "Same steps as the core workflow",
+       "note": "Pull conversations, check the helpdesk calls, repeat per conversation, fetch thread and rating.",
+       "children": [
+        {
+         "kind": "step",
+         "app": "AI by Zapier",
+         "action": "get_completion",
+         "label": "AI: summarize the conversation",
+         "ai": true,
+         "new": true,
+         "note": "Same prompt plus two fields: at-risk signal and its reason. It names the signal and never predicts churn.",
+         "children": [
+          {
+           "kind": "branch",
+           "app": "Paths",
+           "action": "branch",
+           "label": "Valid output?",
+           "children": [
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "Valid",
+             "note": "Every field filled and product area from the allowed list.",
+             "children": [
+              {
+               "kind": "step",
+               "app": "Zapier Tables",
+               "action": "create_record",
+               "label": "Store the snapshot",
+               "note": "Keeps conversation ID, product line and rating with it, so any brief traces back to real conversations.",
+               "children": [
+                {
+                 "kind": "branch",
+                 "app": "Paths",
+                 "action": "branch",
+                 "label": "Customer at risk?",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "path",
+                   "app": "Paths",
+                   "action": "filter",
+                   "label": "At risk",
+                   "new": true,
+                   "note": "Cancel or refund intent, a repeat contact, or a low rating with no resolution.",
+                   "children": [
+                    {
+                     "kind": "step",
+                     "app": "Helpdesk",
+                     "action": "api_request",
+                     "label": "Tag the conversation",
+                     "new": true,
+                     "note": "Adds an at-risk tag in the helpdesk, so agents see it if the customer writes again.",
+                     "children": [
+                      {
+                       "kind": "step",
+                       "app": "Slack",
+                       "action": "direct_message",
+                       "label": "Ask a lead to follow up",
+                       "human": true,
+                       "new": true,
+                       "note": "Snapshot, signal reason and conversation link; the lead decides whether and how to reach out.",
+                       "children": [
+                        {
+                         "kind": "step",
+                         "app": "Zapier Tables",
+                         "action": "create_record",
+                         "label": "Add to follow-up queue",
+                         "new": true,
+                         "note": "Stays open until the lead marks it done; the daily brief reports how many at-risk customers were contacted."
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "kind": "path",
+                   "app": "Paths",
+                   "action": "filter",
+                   "label": "Not at risk",
+                   "new": true,
+                   "note": "Nothing else to do; the snapshot is already stored."
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "kind": "path",
+             "app": "Paths",
+             "action": "filter",
+             "label": "Invalid or unsure",
+             "children": [
+              {
+               "kind": "stub",
+               "label": "Same steps as the core workflow",
+               "note": "Park for review and alert the CX team with a link to the conversation."
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "name": "Emerging issue watch",
+    "tree": {
+     "kind": "step",
+     "app": "Schedule",
+     "action": "everyDay",
+     "label": "Every morning, before briefs",
+     "new": true,
+     "note": "Runs after the nightly snapshots and before the daily brief, so the brief can mention any alert.",
+     "children": [
+      {
+       "kind": "step",
+       "app": "Looping",
+       "action": "loop_values_line_items",
+       "label": "Repeat per product line",
+       "new": true,
+       "note": "Each product line carries its product team channel and its own alert threshold.",
+       "children": [
+        {
+         "kind": "step",
+         "app": "Zapier Tables",
+         "action": "find_record",
+         "label": "Gather recent snapshots",
+         "new": true,
+         "note": "Covers the baseline window you choose, this product line only, skipping snapshots still under review.",
+         "children": [
+          {
+           "kind": "step",
+           "app": "Code",
+           "action": "run",
+           "label": "Code: compare with baseline",
+           "new": true,
+           "note": "Counts snapshots per product area, yesterday against the window's daily average, and flags any area seen for the first time.",
+           "children": [
+            {
+             "kind": "filter",
+             "app": "Filter",
+             "action": "filter",
+             "label": "Continue only on a spike",
+             "new": true,
+             "note": "Threshold set per product line, so quieter lines are not flooded with alerts.",
+             "children": [
+              {
+               "kind": "step",
+               "app": "Zapier Tables",
+               "action": "find_record",
+               "label": "Look for an open issue",
+               "new": true,
+               "note": "Skips areas that already have an open issue, so one problem is not alerted every day.",
+               "children": [
+                {
+                 "kind": "branch",
+                 "app": "Paths",
+                 "action": "branch",
+                 "label": "Issue already open?",
+                 "new": true,
+                 "children": [
+                  {
+                   "kind": "path",
+                   "app": "Paths",
+                   "action": "filter",
+                   "label": "Yes",
+                   "new": true,
+                   "children": [
+                    {
+                     "app": "Zapier Tables",
+                     "action": "update_record",
+                     "label": "Add to the open issue",
+                     "new": true,
+                     "note": "Bumps the count and adds the new examples; no second alert."
+                    }
+                   ]
+                  },
+                  {
+                   "kind": "path",
+                   "app": "Paths",
+                   "action": "filter",
+                   "label": "No",
+                   "new": true,
+                   "children": [
+                    {
+                     "kind": "step",
+                     "app": "AI by Zapier",
+                     "action": "get_completion",
+                     "label": "AI: draft the issue alert",
+                     "ai": true,
+                     "new": true,
+                     "note": "Structured fields: symptom, product area, example conversation IDs, first seen. Says plainly when the pattern is unclear.",
+                     "children": [
+                      {
+                       "kind": "branch",
+                       "app": "Paths",
+                       "action": "branch",
+                       "label": "Valid output?",
+                       "new": true,
+                       "children": [
+                        {
+                         "kind": "path",
+                         "app": "Paths",
+                         "action": "filter",
+                         "label": "Valid",
+                         "new": true,
+                         "note": "Symptom filled and every example ID exists in the snapshot table.",
+                         "children": [
+                          {
+                           "kind": "step",
+                           "app": "Zapier Tables",
+                           "action": "create_record",
+                           "label": "Open an issue record",
+                           "new": true,
+                           "note": "Status, owner, baseline and spike counts. The monthly brief reports conversation volume before and after each fix.",
+                           "children": [
+                            {
+                             "kind": "step",
+                             "app": "Slack",
+                             "action": "channel_message",
+                             "label": "Alert the product team",
+                             "new": true,
+                             "note": "Symptom, count against baseline and example links; the product team claims ownership in the thread.",
+                             "children": [
+                              {
+                               "kind": "step",
+                               "app": "Sub-Zap",
+                               "action": "call_subzap",
+                               "label": "Log & alert (shared)",
+                               "new": true,
+                               "note": "Records the alert and product line in the audit table."
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        },
+                        {
+                         "kind": "path",
+                         "app": "Paths",
+                         "action": "filter",
+                         "label": "Invalid or unsure",
+                         "new": true,
+                         "children": [
+                          {
+                           "kind": "step",
+                           "app": "Slack",
+                           "action": "direct_message",
+                           "label": "Draft goes to CX lead",
+                           "human": true,
+                           "new": true,
+                           "note": "Counts and draft go to the CX lead, who decides whether the product team hears about it."
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
