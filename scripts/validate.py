@@ -26,13 +26,21 @@ REQUIRED = {'slug': str, 'name': str, 'dept': str, 'tagline': str, 'lede': str, 
             'decisions': list, 'highlights': list, 'zaps': list, 'addons': dict}
 
 # Names that must never be published are kept out of this public file entirely. They come from
-# the BANNED_TERMS environment variable (comma-separated; a GitHub Actions secret in CI) and from
-# the git-ignored file banned-terms.local.txt (one term per line) on the maintainer's machine.
+# the BANNED_TERMS environment variable (a GitHub Actions secret in CI) and from the git-ignored
+# file banned-terms.local.txt on the maintainer's machine. Both accept commas or new lines, and
+# lines starting with "#" are comments. A hit is reported by location only, with the term masked,
+# so CI logs never reveal the list.
 LOCAL_TERMS = ROOT / 'banned-terms.local.txt'
-TERMS = sorted({t.strip().lower() for t in os.environ.get('BANNED_TERMS', '').split(',') if t.strip()}
-               | ({t.strip().lower() for t in LOCAL_TERMS.read_text(encoding='utf-8').splitlines()
-                   if t.strip() and not t.startswith('#')} if LOCAL_TERMS.exists() else set()))
-TERM_RES = [(t, re.compile(r'(?<![a-z])' + re.escape(t) + r'(?![a-z])')) for t in TERMS]
+
+
+def _terms(raw):
+    lines = [ln for ln in raw.splitlines() if not ln.strip().startswith('#')]
+    return {t.strip().lower() for ln in lines for t in ln.split(',') if t.strip()}
+
+
+TERMS = sorted(_terms(os.environ.get('BANNED_TERMS', ''))
+               | (_terms(LOCAL_TERMS.read_text(encoding='utf-8')) if LOCAL_TERMS.exists() else set()))
+TERM_RES = [re.compile(r'(?<![a-z])' + re.escape(t) + r'(?![a-z])', re.I) for t in TERMS]
 PATTERNS = [
     ('email address', re.compile(r'[\w.+-]+@[\w-]+\.[\w.-]+')),
     ('"@" character', re.compile(r'@')),
@@ -54,13 +62,18 @@ def err(where, msg):
 
 
 def banned_hits(text):
-    low = text.lower()
-    return [t for t, rx in TERM_RES if rx.search(low)]
+    """Return the text with every private term masked, or None when there is no hit."""
+    masked = text
+    for rx in TERM_RES:
+        masked = rx.sub(lambda m: '#' * len(m.group(0)), masked)
+    return masked if masked != text else None
 
 
 def scan_text(text, where, in_tree=False, copy=True, ids=True, at_sign=True):
-    for word in banned_hits(text):
-        err(where, f'banned name {word!r} in {text[:80]!r}')
+    masked = banned_hits(text)
+    if masked is not None:
+        err(where, f'private banned term (masked) in {masked[:80]!r}')
+        text = masked  # never echo the term through the other checks either
     base = PATTERNS if ids else PATTERNS[:2] if at_sign else PATTERNS[:1]
     for name, pat in base + (COPY_PATTERNS if copy else []):
         m = pat.search(text)
