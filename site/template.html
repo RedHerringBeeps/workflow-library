@@ -226,12 +226,33 @@ blockquote{margin:0 0 26px;padding:16px 18px;border-radius:10px;background:var(-
 .pn a:hover{border-color:var(--ink)}
 .pn small{display:block;color:var(--muted);font-size:13px}
 .pn .nx{text-align:end;margin-left:auto}
+.top.slim{padding-block:clamp(22px,3vw,36px)}
+.demo-band{padding-block:clamp(18px,2.4vw,28px) clamp(24px,3vw,36px)}
+.demo-cap{font-size:15px;color:var(--muted);margin-bottom:12px}
+.demo-cap a{color:var(--ink);font-weight:700;margin-left:4px}
+.demo-frame{display:block;width:100%;height:clamp(760px,64vw,1000px);border:0;background:var(--soft)}
+.plain{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.plain h2{font-size:22px;margin-bottom:12px}
+.what{font-size:clamp(18px,1.6vw,21px);line-height:1.45;max-width:46ch}
+.safe{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.safe li{position:relative;padding:12px 14px 12px 46px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.safe li::before{content:"✓";position:absolute;left:14px;top:13px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--new);color:light-dark(#fff,#04261a);font-size:12px;font-weight:800}
+.more{border-top:1px solid var(--line)}
+.more>summary{display:block;list-style:none;cursor:pointer;padding:22px max(5vw,16px)}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.more>summary .wrap::before{content:"";flex:none;width:10px;height:10px;margin:0 4px 0 2px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg)}
+.more[open]>summary .wrap::before{transform:rotate(45deg)}
+.more .mt{font:700 22px/1.2 "Red Hat Display",sans-serif}
+.more>summary small{color:var(--muted);font-size:15px}
+.more>summary:hover .mt{text-decoration:underline}
+.more>summary:focus-visible{outline:3px solid var(--hu);outline-offset:-3px}
 .foot{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px}
 .foot p{max-width:80ch}
 @media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.how{grid-template-columns:repeat(2,minmax(0,1fr))}.case{grid-template-columns:1fr 1fr}.case>div:last-child{grid-column:1/-1}}
 @media(max-width:980px){.hero,.feat,.bg{grid-template-columns:1fr}.work{grid-template-columns:1fr}.detail{position:static}.changes{grid-template-columns:1fr}.impact{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:820px){.route{grid-auto-flow:row;gap:0}.route li{text-align:start;padding:0 0 18px 40px}.route li::before{top:0;bottom:0;left:9px;right:auto;border-top:0;border-left:2px solid var(--line)}.route li:first-child::before{top:10px;left:9px}.route li:last-child::before{bottom:auto;height:10px;right:auto}.route .dot{top:0;left:0;margin:0}.route .edge{position:static;transform:none;display:block;background:none;padding:0;font-style:italic}.loop{display:none}.loopline{display:block}.two,.decs,.chlist,.case{grid-template-columns:1fr}.case>div:last-child{grid-column:auto}}
+@media(max-width:820px){.plain{grid-template-columns:1fr}.route{grid-auto-flow:row;gap:0}.route li{text-align:start;padding:0 0 18px 40px}.route li::before{top:0;bottom:0;left:9px;right:auto;border-top:0;border-left:2px solid var(--line)}.route li:first-child::before{top:10px;left:9px}.route li:last-child::before{bottom:auto;height:10px;right:auto}.route .dot{top:0;left:0;margin:0}.route .edge{position:static;transform:none;display:block;background:none;padding:0;font-style:italic}.loop{display:none}.loopline{display:block}.two,.decs,.chlist,.case{grid-template-columns:1fr}.case>div:last-child{grid-column:auto}}
 @media(max-width:600px){.canvas{height:62vh}.tabs button{flex:1 1 40%}.cards,.how{grid-template-columns:1fr}.card{min-height:0}.stat3{grid-template-columns:1fr}.namebar a{margin:0 12px 0 0}#swhome small{display:none}.switch .ovf .swarr{display:none}}
 @media(prefers-reduced-motion:no-preference){.step{transition:transform .15s,border-color .15s}.step:active{transform:scale(.98)}.card{transition:border-color .15s,transform .15s}.card:hover{transform:translateY(-2px)}main{animation:fade .25s ease-out}@keyframes fade{from{opacity:.4}to{opacity:1}}}
 </style>
@@ -370,21 +391,32 @@ let ver={};
 const NOTE={core:'The full workflow, with error handling, an audit trail, checked AI output and human checkpoints. Click any step for details.',
   addons:'Optional add-ons worth investing in, built on the core workflow. Dashed violet steps are the add-ons.'};
 function workflow(D){
-  const S=D.stats,C=D.case;
+  const S=D.stats,C=D.case,simple=!!(D.summary&&D.safety);
   const figs=[[S.steps,'steps',''],[S.zaps,S.zaps===1?'zap':'zaps',''],[S.ai,S.ai===1?'AI step':'AI steps','ai'],[S.human,S.human===1?'human checkpoint':'human checkpoints','hu'],[S.addons,'add-ons','x']];
   const st=D.stations,last=st[st.length-1],to=last.loopTo||0,i=W.indexOf(D),prev=W[(i-1+W.length)%W.length],next=W[(i+1)%W.length],A=D.addons||{};
-  view.innerHTML=`<section class="band top"><div class="wrap hero"><div><p class="eyebrow">${esc(D.dept)} · Template</p><h1>${esc(D.name)}</h1><p class="lede" style="font-size:21px;color:#fff;font-family:'Red Hat Display',sans-serif;font-weight:600">${esc(D.tagline)}</p><p class="lede">${esc(D.lede)}</p>${D.demo?`<div class="ctas"><a class="btn pri" href="${esc(D.demo)}">${PLAY} Try it on sample data</a><span class="demo-note">Interactive demo · simulated AI · runs in your browser</span></div>`:''}</div><dl class="figs">${figs.map(f=>`<div class="${f[2]}"><dt>${esc(f[1])}</dt><dd>${esc(f[0])}</dd></div>`).join('')}</dl></div></section>
-  <section class="band"><div class="wrap"><p class="eyebrow">The business case</p><div class="case"><div><h3>The problem</h3><p>${esc(C.problem)}</p></div><div><h3>What it does</h3><ol>${C.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div><div class="gains">${C.time?`<p><b>Time back</b>${esc(C.time)}</p>`:''}<p><b>Mistakes avoided</b>${esc(C.mistakes)}</p><p><b>Peace of mind</b>${esc(C.calm)}</p></div></div></div></section>
-  <section class="band canvas-band" style="padding-block:32px 44px"><div class="wrap"><div class="sec-head" style="margin-bottom:16px"><h2 style="font-size:20px">How it fits together</h2><p><span style="color:var(--ai)">●</span> AI &nbsp; <span style="color:var(--hu)">■</span> human checkpoint</p></div>
+  const caseH=`<section class="band"><div class="wrap"><p class="eyebrow">The business case</p><div class="case"><div><h3>The problem</h3><p>${esc(C.problem)}</p></div><div><h3>What it does</h3><ol>${C.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div><div class="gains">${C.time?`<p><b>Time back</b>${esc(C.time)}</p>`:''}<p><b>Mistakes avoided</b>${esc(C.mistakes)}</p><p><b>Peace of mind</b>${esc(C.calm)}</p></div></div></div></section>`;
+  const routeH=`<section class="band canvas-band" style="padding-block:32px 44px"><div class="wrap"><div class="sec-head" style="margin-bottom:16px"><h2 style="font-size:20px">How it fits together</h2><p><span style="color:var(--ai)">●</span> AI &nbsp; <span style="color:var(--hu)">■</span> human checkpoint</p></div>
   <ol class="route">${st.map((s,k)=>`<li class="${esc(s.kind)}">${k&&s.edge?`<span class="edge">${esc(s.edge)}</span>`:''}<span class="dot"></span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small></li>`).join('')}</ol>
-  ${last.loop?`<div class="loop" style="--n:${st.length};--to:${to}"><span>back to ${esc(st[to].name)}: ${esc(last.loop)}</span></div><p class="loopline">↺ Loops back to ${esc(st[to].name)}: ${esc(last.loop)}</p>`:''}</div></section>
-  <section class="band" id="zaps"><div class="wrap"><div class="ctl"><h2>Inside the workflow</h2><div class="seg" role="group" aria-label="View"><button class="core" data-v="core">Core workflow</button>${A.zaps&&A.zaps.length?'<button class="addons" data-v="addons">Add-ons</button>':''}</div></div>
-  <div id="cvs"></div><p class="legend"><span><i style="border-color:var(--ai)"></i>AI step</span><span><i style="border-color:var(--hu)"></i>Human checkpoint</span><span id="lg"></span></p></div></section>
-  <section class="band canvas-band"><div class="wrap changes"><div><p class="eyebrow">Production-grade</p><h2>What makes it safe to run</h2><p class="sum">Every template is designed to fail loudly, leave an audit trail and keep a person in charge of the decisions that matter.</p></div><ul class="chlist">${D.highlights.map(c=>`<li><b>${esc(c[0])}</b><span>${esc(c[1])}</span></li>`).join('')}</ul></div></section>
-  ${A.ideas&&A.ideas.length?`<section class="band"><div class="wrap changes"><div><p class="eyebrow">Add-ons</p><h2>Worth investing in next</h2><p class="sum">${esc(A.headline)}</p>${A.zaps&&A.zaps.length?'<button class="cta x" data-see="addons">Show the add-ons</button>':''}${(A.sources||[]).length?`<p class="src">Trend sources: ${A.sources.map(s=>`<a href="${esc(s[1])}" rel="noopener" target="_blank">${esc(s[0])}</a>`).join(' · ')}</p>`:''}</div><ul class="chlist ideas">${A.ideas.map(x=>`<li><span class="kind x">Effort ${esc(x.effort)}</span><b>${esc(x.title)}</b><p class="trend">${esc(x.trend)}</p><p>${esc(x.what)}</p><p><strong style="color:var(--ink)">Value:</strong> ${esc(x.value)}</p></li>`).join('')}</ul></div></section>`:''}
-  <section class="band" style="border-top:1px solid var(--line)"><div class="wrap two"><div><h2>Design decisions</h2><div class="decs">${D.decisions.map(d=>`<div><h3>${esc(d[0])}</h3><p>${esc(d[1])}</p></div>`).join('')}</div></div>
-  <div class="side"><h3>Apps used</h3><ul class="appl">${S.apps.map(a=>`<li>${badge(a)}${esc(a)}</li>`).join('')}</ul><p style="color:var(--muted);font-size:14px;margin-top:16px">Swap in the equivalent app your team already uses: the logic stays the same.</p></div></div></section>
-  <section class="band" style="padding-top:0"><div class="wrap pn"><a href="#${esc(prev.slug)}"><small>Previous</small>${esc(prev.name)}</a><a class="nx" href="#${esc(next.slug)}"><small>Next</small>${esc(next.name)}</a></div></section>`;
+  ${last.loop?`<div class="loop" style="--n:${st.length};--to:${to}"><span>back to ${esc(st[to].name)}: ${esc(last.loop)}</span></div><p class="loopline">↺ Loops back to ${esc(st[to].name)}: ${esc(last.loop)}</p>`:''}</div></section>`;
+  const zapsH=`<section class="band" id="zaps"><div class="wrap"><div class="ctl"><h2>Inside the workflow</h2><div class="seg" role="group" aria-label="View"><button class="core" data-v="core">Core workflow</button>${A.zaps&&A.zaps.length?'<button class="addons" data-v="addons">Add-ons</button>':''}</div></div>
+  <div id="cvs"></div><p class="legend"><span><i style="border-color:var(--ai)"></i>AI step</span><span><i style="border-color:var(--hu)"></i>Human checkpoint</span><span id="lg"></span></p></div></section>`;
+  const safeH=`<section class="band canvas-band"><div class="wrap changes"><div><p class="eyebrow">${simple?'Safety in detail':'Production-grade'}</p><h2>What makes it safe to run</h2><p class="sum">Every template is designed to fail loudly, leave an audit trail and keep a person in charge of the decisions that matter.</p></div><ul class="chlist">${D.highlights.map(c=>`<li><b>${esc(c[0])}</b><span>${esc(c[1])}</span></li>`).join('')}</ul></div></section>`;
+  const ideasH=A.ideas&&A.ideas.length?`<section class="band"><div class="wrap changes"><div><p class="eyebrow">Add-ons</p><h2>Worth investing in next</h2><p class="sum">${esc(A.headline)}</p>${A.zaps&&A.zaps.length?'<button class="cta x" data-see="addons">Show the add-ons</button>':''}${(A.sources||[]).length?`<p class="src">Trend sources: ${A.sources.map(s=>`<a href="${esc(s[1])}" rel="noopener" target="_blank">${esc(s[0])}</a>`).join(' · ')}</p>`:''}</div><ul class="chlist ideas">${A.ideas.map(x=>`<li><span class="kind x">Effort ${esc(x.effort)}</span><b>${esc(x.title)}</b><p class="trend">${esc(x.trend)}</p><p>${esc(x.what)}</p><p><strong style="color:var(--ink)">Value:</strong> ${esc(x.value)}</p></li>`).join('')}</ul></div></section>`:'';
+  const decH=`<section class="band" style="border-top:1px solid var(--line)"><div class="wrap two"><div><h2>Design decisions</h2><div class="decs">${D.decisions.map(d=>`<div><h3>${esc(d[0])}</h3><p>${esc(d[1])}</p></div>`).join('')}</div></div>
+  <div class="side"><h3>Apps used</h3><ul class="appl">${S.apps.map(a=>`<li>${badge(a)}${esc(a)}</li>`).join('')}</ul><p style="color:var(--muted);font-size:14px;margin-top:16px">Swap in the equivalent app your team already uses: the logic stays the same.</p></div></div></section>`;
+  const pnH=`<section class="band" style="padding-top:${simple?'clamp(28px,4vw,48px)':'0'}"><div class="wrap pn"><a href="#${esc(prev.slug)}"><small>Previous</small>${esc(prev.name)}</a><a class="nx" href="#${esc(next.slug)}"><small>Next</small>${esc(next.name)}</a></div></section>`;
+  if(simple){
+    /* simple layout: the workflow first, two plain sentences, three safety points; the rest folds into Details */
+    const top=D.embed?`<section class="band canvas-band demo-band"><div class="wrap"><p class="demo-cap">Pick a scenario to watch it run. Simulated with made-up data: nothing is sent.${D.demo?` <a href="${esc(D.demo)}">Open full screen</a>`:''}</p><iframe class="demo-frame" src="${esc(D.embed)}" title="Interactive demo: ${esc(D.name)}" sandbox="allow-scripts allow-same-origin"></iframe></div></section>`
+      :`<section class="band canvas-band demo-band"><div class="wrap"><div id="cvtop"></div></div></section>`;
+    view.innerHTML=`<section class="band top slim"><div class="wrap"><p class="eyebrow">${esc(D.dept)} · Template</p><h1>${esc(D.name)}</h1></div></section>${top}
+  <section class="band"><div class="wrap plain"><div><h2>What it does</h2><p class="what">${esc(D.summary)}</p></div><div><h2>Built safely</h2><ul class="safe">${D.safety.map(s=>`<li><b>${esc(s[0])}:</b> ${esc(s[1])}</li>`).join('')}</ul></div></div></section>
+  <details class="more" id="more"><summary><span class="wrap"><span class="mt">Details</span><small>Business case, every step, design decisions and add-on ideas</small></span></summary>${caseH}${routeH}${zapsH}${safeH}${ideasH}${decH}</details>${pnH}`;
+    if(!D.embed)canvas(document.getElementById('cvtop'),D.zaps,{mode:'core'});
+  }else{
+    view.innerHTML=`<section class="band top"><div class="wrap hero"><div><p class="eyebrow">${esc(D.dept)} · Template</p><h1>${esc(D.name)}</h1><p class="lede" style="font-size:21px;color:#fff;font-family:'Red Hat Display',sans-serif;font-weight:600">${esc(D.tagline)}</p><p class="lede">${esc(D.lede)}</p>${D.demo?`<div class="ctas"><a class="btn pri" href="${esc(D.demo)}">${PLAY} Try it on sample data</a><span class="demo-note">Interactive demo · simulated AI · runs in your browser</span></div>`:''}</div><dl class="figs">${figs.map(f=>`<div class="${f[2]}"><dt>${esc(f[1])}</dt><dd>${esc(f[0])}</dd></div>`).join('')}</dl></div></section>
+  ${caseH}${routeH}${zapsH}${safeH}${ideasH}${decH}${pnH}`;
+  }
   const setV=v=>{
     ver[D.slug]=v;
     for(const b of view.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false');
@@ -393,8 +425,13 @@ function workflow(D){
   };
   view.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setV(b.dataset.v);});
   for(const b of view.querySelectorAll('[data-see]'))b.addEventListener('click',()=>{setV(b.dataset.see);document.getElementById('zaps').scrollIntoView({behavior:'smooth'});});
-  setV(ver[D.slug]||'core');
+  /* a closed <details> has no layout, so the step canvas inside is drawn (and fitted) when it opens */
+  const more=document.getElementById('more');
+  if(more)more.addEventListener('toggle',()=>{if(more.open)setV(ver[D.slug]||'core');});
+  else setV(ver[D.slug]||'core');
 }
+/* the framed demo reports its height; accept a plain number, and only from that frame on this site */
+addEventListener('message',e=>{const f=view.querySelector('.demo-frame');if(!f||e.origin!==location.origin||e.source!==f.contentWindow)return;const h=Number(e.data&&e.data.demoHeight);if(Number.isFinite(h)&&h>200&&h<8000)f.style.height=h+'px';});
 
 function route(){
   const r=location.hash.slice(1),D=W.find(d=>d.slug===r);

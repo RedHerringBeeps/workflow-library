@@ -20,6 +20,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from _common import CATALOG, ROOT, SHARED, TEMPLATES, load_json, template_path, trees, walk  # noqa: E402
 
 LABEL_MAX_WORDS = 8
+SUMMARY_MAX_WORDS = 45
+SAFETY_MAX_WORDS = 14
 NODE_KINDS = {'step', 'branch', 'path', 'filter', 'stub'}
 SLUG = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 DEMO = re.compile(r'^demo/[a-z0-9]+(?:-[a-z0-9]+)*\.html$')
@@ -136,6 +138,28 @@ def check_template(t, slug):
             err(at, "'demo' must be a relative link like demo/<slug>.html")
         elif not (ROOT / 'site' / demo).is_file():
             err(at, f'demo page site/{demo} does not exist')
+    embed = t.get('embed')
+    if embed is not None:
+        if demo is None:
+            err(at, "'embed' needs a 'demo' page too")
+        if not isinstance(embed, str) or not DEMO.match(embed):
+            err(at, "'embed' must be a relative link like demo/<slug>-embed.html")
+        elif not (ROOT / 'site' / embed).is_file():
+            err(at, f'embed page site/{embed} does not exist')
+    # The simple page layout: a plain one- or two-sentence summary and three one-line safety points.
+    summary, safety = t.get('summary'), t.get('safety')
+    if (summary is None) != (safety is None):
+        err(at, "'summary' and 'safety' go together")
+    if summary is not None and (not isinstance(summary, str) or len(summary.split()) > SUMMARY_MAX_WORDS):
+        err(at, f"'summary' must be text of at most {SUMMARY_MAX_WORDS} words")
+    if safety is not None:
+        if not (isinstance(safety, list) and len(safety) == 3 and all(
+                isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) and y for y in x) for x in safety)):
+            err(at, "'safety' must be three [label, line] pairs")
+        else:
+            for label, line in safety:
+                if len(line.split()) > SAFETY_MAX_WORDS:
+                    err(at, f'safety line {label!r} is over {SAFETY_MAX_WORDS} words')
     for i, idea in enumerate((t.get('addons') or {}).get('ideas') or []):
         if idea.get('effort') not in ('S', 'M', 'L'):
             err(f'{at}.addons.ideas[{i}]', 'effort must be S, M or L')

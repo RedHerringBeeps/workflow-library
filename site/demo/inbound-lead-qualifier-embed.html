@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The demo canvas only, framed at the top of the template page. Same rules as the full demo page:
+     no inline script or style, no network calls, and Trusted Types, so an HTML string sink throws. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Inbound Lead Qualifier demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&amp;family=Red+Hat+Text:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="demo.css?v=6">
+<script src="inbound-lead-qualifier.js?v=6" defer></script>
+</head>
+<body class="embed">
+<main>
+<section class="cv-band" aria-label="Workflow">
+  <div class="cv-head">
+    <div class="scenarios" id="scenarios" role="group" aria-label="Scenarios"></div>
+    <ul class="legend" aria-label="Legend">
+      <li><span class="lg lg-ai" aria-hidden="true"></span>AI, simulated</li>
+      <li><span class="lg lg-hu" aria-hidden="true"></span>Waits for a person</li>
+      <li><span class="lg lg-ok" aria-hidden="true">✓</span>Ran</li>
+      <li><span class="lg lg-err" aria-hidden="true">!</span>Failed</li>
+    </ul>
+  </div>
+  <p class="lead-line"><span class="meta">Lead:</span> <span id="lead-line"></span></p>
+  <div class="cv-frame">
+    <div class="canvas" id="canvas" role="group" aria-label="Workflow canvas. Tab moves between nodes; each node opens its details.">
+      <div class="stage" id="stage"><div class="plane" id="plane"></div></div>
+    </div>
+    <p id="cv-toast" class="cv-toast" role="status">Ready. Nothing has run yet.</p>
+    <div class="cv-zoom" id="cv-zoom" role="group" aria-label="Zoom">
+      <button type="button" data-z="0">Fit</button><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="-1" aria-label="Zoom out">−</button>
+    </div>
+  </div>
+</section>
+<section class="ndv-band" aria-labelledby="ndv-h">
+  <div id="outcome" class="outcome" hidden></div>
+  <div class="ndv-head">
+    <h2 id="ndv-h">Step details</h2>
+    <div class="ndv-nav">
+      <span id="ndv-pos" class="meta"></span>
+      <button type="button" class="btn ghost small" id="ndv-prev">Previous</button>
+      <button type="button" class="btn ghost small" id="ndv-next">Next</button>
+    </div>
+  </div>
+  <div id="ndv-body" class="ndv-body"></div>
+</section>
+</main>
+</body>
+</html>

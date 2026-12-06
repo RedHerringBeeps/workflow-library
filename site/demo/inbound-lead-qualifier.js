@@ -40,6 +40,8 @@
   /* ---------- small helpers ---------- */
   const $ = (id) => document.getElementById(id);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Framed on the template page: fewer words, so step details open only when a step is clicked.
+  const COMPACT = document.body.classList.contains('embed');
 
   /* Build an element. Text always goes through textContent; attributes through setAttribute. */
   function el(tag, opts, kids) {
@@ -526,6 +528,13 @@
     $('ndv-pos').textContent = i >= 0 ? `Run order ${i + 1} of ${steps.length}` : '';
     $('ndv-prev').disabled = !(i > 0);
     $('ndv-next').disabled = !(i >= 0 && i < steps.length - 1);
+    $('ndv-prev').hidden = $('ndv-next').hidden = false;
+  }
+  function unselect() {
+    for (const b of Object.values(ui.nodes)) b.setAttribute('aria-pressed', 'false');
+    $('ndv-body').replaceChildren(el('p', { cls: 'hint', text: 'Click any step to see what it received and returned.' }));
+    $('ndv-pos').textContent = '';
+    $('ndv-prev').hidden = $('ndv-next').hidden = true;
   }
   function stepBy(d) {
     if (!current) return;
@@ -561,6 +570,7 @@
     for (const b of $('scenarios').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.s === sc.id ? 'true' : 'false');
     $('lead-line').textContent = `${lead.company} · ${lead.industry} · ${SIZE_LABEL[lead.size]} employees · “${lead.message}”`;
     resetCanvas();
+    if (COMPACT) unselect();
     $('outcome').hidden = true;
     toast(`Running ${res.rec}…`);
 
@@ -590,7 +600,7 @@
       toast(`${res.rec}: ${res.outcome.title}`, res.outcome.kind);
       const focusStep = res.steps.find((s) => s.status === 'waiting') || [...res.steps].reverse().find((s) => s.alert) ||
         res.steps.find((s) => s.node === 'flag') || res.steps[res.steps.length - 1];
-      select(focusStep.node);
+      if (COMPACT) unselect(); else select(focusStep.node);
       follow(focusStep.node, true); // instant: the result node must end in view even if smooth scrolling is cut short
     };
     if (!animate || reduceMotion) { for (const p of plan) light(p, true); finish(); return; }
@@ -629,6 +639,21 @@
     run(SCENARIOS[0], false); // the page opens on a finished run, so there is something to read without clicking
     for (const b of Object.values(ui.nodes)) b.setAttribute('aria-pressed', 'false');
     $('canvas').scrollLeft = 0;
+    reportHeight();
+  }
+
+  /* Framed on the template page: tell the host page how tall the demo is, so the frame never
+     scrolls on its own. Only a number is sent, and only to this site's own origin. */
+  function reportHeight() {
+    if (window.parent === window) return;
+    const main = document.querySelector('main');
+    let last = 0;
+    const send = () => {
+      const h = Math.ceil(main.getBoundingClientRect().height);
+      if (h !== last) { last = h; window.parent.postMessage({ demoHeight: h }, window.location.origin); }
+    };
+    new ResizeObserver(send).observe(main);
+    send();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

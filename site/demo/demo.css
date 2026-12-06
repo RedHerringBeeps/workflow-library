@@ -186,3 +186,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 @media(max-width:600px){.io{grid-template-columns:1fr}.shead{grid-template-columns:auto minmax(0,1fr)}.tags{grid-column:1/-1;justify-content:flex-start}.namebar a{margin:0 12px 0 0}.cv-toast{bottom:62px;left:10px;right:auto}.canvas{padding-bottom:112px}}
 @media(prefers-reduced-motion:no-preference){.st-running .sbadge{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.ndv-body .step{animation:in .2s ease-out}@keyframes in{from{opacity:.3}to{opacity:1}}}
+/* framed at the top of the template page: no page chrome, the host page supplies the band */
+.embed{background:var(--soft)}
+.embed .cv-band{padding:0;background:none;border:0}
+.embed .ndv-band{max-width:900px;padding:20px 0 2px}
+.embed .sticky,.embed .nsub,.embed .asub{display:none}
+.ndv-nav [hidden]{display:none}
