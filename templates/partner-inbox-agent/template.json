@@ -1,0 +1,853 @@
+{
+  "slug": "partner-inbox-agent",
+  "name": "Partner Inbox Agent",
+  "dept": "Partnerships",
+  "tagline": "Partner emails drafted for you, sharper with every edit a person makes",
+  "lede": "For partnership teams that answer the same partner questions every day. It sorts each email, drafts a reply in the thread for a person to send, and turns their edits into approved knowledge-base answers.",
+  "case": {
+    "problem": "Partner inboxes fill with the same questions about payments, tracking links and terms, and every answer is typed from memory, so replies slow down and drift apart.",
+    "steps": [
+      "AI sorts each new partner email and drafts a reply from the knowledge base",
+      "A person checks the draft in the thread, edits it and sends it",
+      "Useful edits become proposed answers that join the knowledge base once approved"
+    ],
+    "time": "The first draft is already written, so the team edits instead of typing from scratch.",
+    "mistakes": "Code checks every AI answer before labelling; anything odd goes to manual review, and nothing reaches the knowledge base unapproved.",
+    "calm": "Nothing is sent automatically. Failed drafts and missed loops raise a Slack alert with a link, so no email slips through."
+  },
+  "stations": [
+    {
+      "name": "Partner inbox",
+      "sub": "Gmail",
+      "kind": "sys"
+    },
+    {
+      "name": "Skip and sort",
+      "sub": "Zapier Tables, Paths",
+      "kind": "sys",
+      "edge": "unread mail"
+    },
+    {
+      "name": "Classify and draft",
+      "sub": "AI by Zapier",
+      "kind": "ai",
+      "edge": "fresh emails only"
+    },
+    {
+      "name": "Review and send",
+      "sub": "Gmail draft",
+      "kind": "human",
+      "edge": "validated draft"
+    },
+    {
+      "name": "Spot the lesson",
+      "sub": "AI by Zapier",
+      "kind": "ai",
+      "edge": "sent reply"
+    },
+    {
+      "name": "Approve the answer",
+      "sub": "Slack",
+      "kind": "human",
+      "edge": "proposed Q&A"
+    },
+    {
+      "name": "Knowledge base",
+      "sub": "Google Docs",
+      "kind": "sys",
+      "edge": "approved only",
+      "loop": "read by the drafting AI",
+      "loopTo": 2
+    }
+  ],
+  "decisions": [
+    [
+      "A person sends every reply",
+      "The AI only writes drafts in the original thread. The partner manager keeps the relationship and the final word, and inbox labels show what each email still needs."
+    ],
+    [
+      "Learn from edits, with approval",
+      "Comparing sent replies with AI drafts finds knowledge the knowledge base lacks. AI proposes a generic Q&A, and a person approves it in Slack before the drafting AI can use it."
+    ],
+    [
+      "Check AI output before acting",
+      "Structured fields are validated by code before any label, draft or archive. Invalid or failed output leaves the email unread for a person, so a bad answer never looks handled."
+    ],
+    [
+      "No duplicates, no silent misses",
+      "Each message ID is logged, so reruns skip handled mail. Failed drafts, failed reviews and replies sent without a draft all raise an alert through the shared log."
+    ]
+  ],
+  "highlights": [
+    [
+      "Idempotent intake by message ID",
+      "Reruns and retries never create a second draft for the same email."
+    ],
+    [
+      "Structured AI output, validated in code",
+      "Category, matched answer and reply are checked before anything changes in the inbox."
+    ],
+    [
+      "Safe fallback to manual review",
+      "Invalid AI output keeps the email unread and labelled, so a person answers it."
+    ],
+    [
+      "Audit trail on knowledge changes",
+      "Approver, decision, Q&A and time are recorded before the knowledge base changes."
+    ],
+    [
+      "Alerts when the loop misses",
+      "A sent reply with no matching draft raises an alert instead of being skipped."
+    ],
+    [
+      "Shared logging and alerting",
+      "Every outcome lands in one audit table, and failures post to Slack with a run link."
+    ]
+  ],
+  "zaps": [
+    {
+      "name": "Draft replies",
+      "tree": {
+        "kind": "step",
+        "app": "Gmail",
+        "action": "search",
+        "label": "New partner email",
+        "note": "Checks the partner inbox for unread messages on a schedule.",
+        "children": [
+          {
+            "kind": "step",
+            "app": "Zapier Tables",
+            "action": "find_record",
+            "label": "Look up message ID",
+            "note": "Searches the run log for this message, so a rerun never drafts the same reply twice.",
+            "children": [
+              {
+                "kind": "filter",
+                "app": "Filter",
+                "action": "filter",
+                "label": "Continue if not seen",
+                "note": "Ends the run when the message is already in the log.",
+                "children": [
+                  {
+                    "kind": "branch",
+                    "app": "Paths",
+                    "action": "branch",
+                    "label": "What kind of email?",
+                    "note": "Only fresh partner emails go to the AI; internal mail, thread replies and automated notifications get a label instead.",
+                    "children": [
+                      {
+                        "kind": "path",
+                        "app": "Paths",
+                        "action": "filter",
+                        "label": "Fresh email with content",
+                        "note": "Also requires a body long enough to answer, so empty messages never spend an AI call.",
+                        "children": [
+                          {
+                            "kind": "step",
+                            "app": "AI by Zapier",
+                            "action": "get_completion",
+                            "label": "AI: sort, find answer, draft",
+                            "ai": true,
+                            "note": "Returns category, best knowledge-base entry and a reply as structured fields. Continues on error so problems reach the check.",
+                            "children": [
+                              {
+                                "kind": "step",
+                                "app": "Code",
+                                "action": "run",
+                                "label": "Code: check output, pick label",
+                                "note": "Confirms the AI step ran, the category is allowed and the reply has text; then picks the Gmail label and builds HTML.",
+                                "children": [
+                                  {
+                                    "kind": "branch",
+                                    "app": "Paths",
+                                    "action": "branch",
+                                    "label": "Valid output?",
+                                    "children": [
+                                      {
+                                        "kind": "path",
+                                        "app": "Paths",
+                                        "action": "filter",
+                                        "label": "Valid",
+                                        "children": [
+                                          {
+                                            "kind": "step",
+                                            "app": "Gmail",
+                                            "action": "draft_v2_reply",
+                                            "label": "Save reply as draft",
+                                            "human": true,
+                                            "note": "Adds the reply as an unsent draft in the same thread. The partner manager edits and sends it.",
+                                            "children": [
+                                              {
+                                                "kind": "branch",
+                                                "app": "Paths",
+                                                "action": "branch",
+                                                "label": "Draft saved?",
+                                                "children": [
+                                                  {
+                                                    "kind": "path",
+                                                    "app": "Paths",
+                                                    "action": "filter",
+                                                    "label": "Yes",
+                                                    "children": [
+                                                      {
+                                                        "kind": "step",
+                                                        "app": "Zapier Tables",
+                                                        "action": "create_record",
+                                                        "label": "Record the AI draft",
+                                                        "note": "Keeps the email, draft and category, so the learning loop can compare them with what was sent.",
+                                                        "children": [
+                                                          {
+                                                            "kind": "step",
+                                                            "app": "Gmail",
+                                                            "action": "add_label",
+                                                            "label": "Label by category",
+                                                            "note": "Applies the chosen label before archiving, so every email stays findable by what it needs.",
+                                                            "children": [
+                                                              {
+                                                                "kind": "step",
+                                                                "app": "Gmail",
+                                                                "action": "remove_label",
+                                                                "label": "Mark read and archive",
+                                                                "note": "Clears unread and inbox once the draft and label are in place."
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "kind": "path",
+                                                    "app": "Paths",
+                                                    "action": "filter",
+                                                    "label": "Failed",
+                                                    "children": [
+                                                      {
+                                                        "kind": "step",
+                                                        "app": "Sub-Zap",
+                                                        "action": "call_subzap",
+                                                        "label": "Log & alert (shared)",
+                                                        "note": "Outcome: draft failed. Records the message ID and sends subject, sender and a run link to Slack."
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "kind": "path",
+                                        "app": "Paths",
+                                        "action": "filter",
+                                        "label": "Invalid or AI error",
+                                        "children": [
+                                          {
+                                            "kind": "step",
+                                            "app": "Gmail",
+                                            "action": "add_label",
+                                            "label": "Flag for manual reply",
+                                            "human": true,
+                                            "note": "Keeps the email unread in the inbox under a manual review label, so a person answers it.",
+                                            "children": [
+                                              {
+                                                "kind": "step",
+                                                "app": "Sub-Zap",
+                                                "action": "call_subzap",
+                                                "label": "Log & alert (shared)",
+                                                "note": "Outcome: AI check failed. Not recorded as handled, so a rerun can try again."
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "path",
+                        "app": "Paths",
+                        "action": "filter",
+                        "label": "Internal mail",
+                        "similar": "+2 similar: thread replies, automated notifications",
+                        "children": [
+                          {
+                            "kind": "step",
+                            "app": "Gmail",
+                            "action": "add_label",
+                            "label": "Label and skip",
+                            "note": "Labels the email so the inbox shows it needs no AI draft."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Learn from edits",
+      "tree": {
+        "kind": "step",
+        "app": "Gmail",
+        "action": "search",
+        "label": "Reply sent from inbox",
+        "note": "Picks up each reply the partner manager sends.",
+        "children": [
+          {
+            "kind": "step",
+            "app": "Zapier Tables",
+            "action": "find_record",
+            "label": "Find the matching draft",
+            "note": "Looks up the AI draft for the same thread. Succeeds when nothing matches, so misses reach the next check.",
+            "children": [
+              {
+                "kind": "branch",
+                "app": "Paths",
+                "action": "branch",
+                "label": "Draft on record?",
+                "children": [
+                  {
+                    "kind": "path",
+                    "app": "Paths",
+                    "action": "filter",
+                    "label": "Found",
+                    "children": [
+                      {
+                        "kind": "step",
+                        "app": "AI by Zapier",
+                        "action": "get_completion",
+                        "label": "AI: what did the edit teach?",
+                        "ai": true,
+                        "note": "Judges whether the person's changes hold reusable knowledge; returns an update flag, question and answer as fields. Continues on error.",
+                        "children": [
+                          {
+                            "kind": "branch",
+                            "app": "Paths",
+                            "action": "branch",
+                            "label": "Worth adding to KB?",
+                            "children": [
+                              {
+                                "kind": "path",
+                                "app": "Paths",
+                                "action": "filter",
+                                "label": "Yes, with a Q&A",
+                                "note": "Requires the update flag plus a question and an answer that are not empty.",
+                                "children": [
+                                  {
+                                    "kind": "step",
+                                    "app": "Formatter",
+                                    "action": "text_truncate",
+                                    "label": "Shorten the email excerpt",
+                                    "note": "Trims the quoted email so the approval message always fits Slack; the proposed Q&A stays whole.",
+                                    "children": [
+                                      {
+                                        "kind": "step",
+                                        "app": "Slack",
+                                        "action": "request_approval",
+                                        "label": "Ask for approval in Slack",
+                                        "human": true,
+                                        "note": "A person approves or rejects the entry before it reaches the knowledge base. Rejections continue so they are recorded.",
+                                        "children": [
+                                          {
+                                            "kind": "step",
+                                            "app": "Zapier Tables",
+                                            "action": "update_record",
+                                            "label": "Record approver and decision",
+                                            "note": "Saves who decided, the decision, the Q&A and the time on the draft record, and marks it reviewed.",
+                                            "children": [
+                                              {
+                                                "kind": "filter",
+                                                "app": "Filter",
+                                                "action": "filter",
+                                                "label": "Continue if approved",
+                                                "note": "Rejected entries end here, already recorded.",
+                                                "children": [
+                                                  {
+                                                    "kind": "step",
+                                                    "app": "Google Docs",
+                                                    "action": "append",
+                                                    "label": "Add to knowledge base",
+                                                    "note": "Appends the approved Q&A to the document the drafting AI reads. Continues on error.",
+                                                    "children": [
+                                                      {
+                                                        "kind": "step",
+                                                        "app": "Sub-Zap",
+                                                        "action": "call_subzap",
+                                                        "label": "Log & alert (shared)",
+                                                        "note": "Outcome: knowledge base updated or append failed, with the record ID; failures alert Slack."
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "path",
+                                "app": "Paths",
+                                "action": "filter",
+                                "label": "Nothing to learn",
+                                "children": [
+                                  {
+                                    "kind": "step",
+                                    "app": "Zapier Tables",
+                                    "action": "update_record",
+                                    "label": "Mark draft reviewed",
+                                    "note": "Closes the draft record so it is not checked again."
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "path",
+                                "app": "Paths",
+                                "action": "filter",
+                                "label": "Invalid or AI error",
+                                "children": [
+                                  {
+                                    "kind": "step",
+                                    "app": "Sub-Zap",
+                                    "action": "call_subzap",
+                                    "label": "Log & alert (shared)",
+                                    "note": "Outcome: edit review failed. The draft stays open so it can be rerun."
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "path",
+                    "app": "Paths",
+                    "action": "filter",
+                    "label": "No draft found",
+                    "children": [
+                      {
+                        "kind": "step",
+                        "app": "Sub-Zap",
+                        "action": "call_subzap",
+                        "label": "Log & alert (shared)",
+                        "note": "Outcome: reply sent without a draft. Manual review threads are skipped; any other gap alerts, so the loop never misses quietly."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "addons": {
+    "headline": "Optional add-ons let the agent measure its own drafts, keep reply times on track, flag at-risk partners and fill knowledge gaps early.",
+    "ideas": [
+      {
+        "title": "Draft edit-rate scorecard",
+        "trend": "AI evaluation from human edit signals",
+        "what": "Code scores each sent reply against its AI draft; a weekly Slack scorecard shows sent-as-is, light-edit and rewrite rates per email category.",
+        "value": "Shows draft quality with real data and points to the categories that still need heavy editing.",
+        "effort": "M"
+      },
+      {
+        "title": "Unsent draft reminders",
+        "trend": "Reply-time targets and tiered escalation",
+        "what": "A weekday check finds drafts still unsent past the response window, nudges the partner manager, then escalates older ones to a team lead.",
+        "value": "Partners hear back within a promised time, and no drafted reply sits forgotten in Gmail.",
+        "effort": "S"
+      },
+      {
+        "title": "Partner risk and topic alerts",
+        "trend": "Proactive partner churn and sentiment signals",
+        "what": "The drafting AI also returns sentiment, churn risk and topic; at-risk or payment-dispute emails alert the partnerships lead, and recurring themes reach finance.",
+        "value": "Catches unhappy partners before they leave and turns inbox data into input for finance and marketing.",
+        "effort": "M"
+      },
+      {
+        "title": "Knowledge gap radar",
+        "trend": "Knowledge base gap detection from real questions",
+        "what": "Emails with a weak knowledge-base match are logged; each week AI groups them and proposes Q&A entries through the same Slack approval.",
+        "value": "Fills the knowledge base ahead of demand, so fewer emails need manual review or heavy edits.",
+        "effort": "M"
+      },
+      {
+        "title": "Account-aware drafting agent",
+        "trend": "Agentic tool use before drafting",
+        "what": "A Zapier Agent looks up the partner's status, earnings and payments in the partner platform, through MCP or webhooks, before drafting.",
+        "value": "Answers account questions in the first reply, so fewer emails need more information or a follow-up thread.",
+        "effort": "L"
+      }
+    ],
+    "sources": [
+      [
+        "Human approval loops for AI email agents",
+        "https://www.zoho.com/agentinbox/articles/human-approval-loops-ai-email-agents.html"
+      ],
+      [
+        "Email support metrics 2026",
+        "https://www.robylon.ai/blog/email-support-metrics-2026"
+      ],
+      [
+        "Response time SLA",
+        "https://emailanalytics.com/response-time-sla"
+      ],
+      [
+        "Partner churn prediction",
+        "https://partnerstack.com/glossary/partner-churn-prediction"
+      ],
+      [
+        "Support knowledge gap analysis",
+        "https://www.eesel.ai/blog/support-knowledge-gap-analysis"
+      ],
+      [
+        "Best practices for working with Zapier Agents",
+        "https://help.zapier.com/hc/en-us/articles/24593355420429"
+      ]
+    ],
+    "zaps": [
+      {
+        "name": "Draft replies",
+        "tree": {
+          "kind": "step",
+          "app": "Gmail",
+          "action": "search",
+          "label": "New partner email",
+          "note": "Checks the partner inbox for unread messages on a schedule.",
+          "children": [
+            {
+              "kind": "stub",
+              "label": "Same steps as the core workflow",
+              "note": "Message ID check, skip handled mail, route by email type; only fresh partner emails reach the AI."
+            },
+            {
+              "kind": "step",
+              "app": "AI by Zapier",
+              "action": "get_completion",
+              "label": "AI: sort, find answer, draft",
+              "ai": true,
+              "new": true,
+              "note": "Adds sentiment, churn risk, topic and knowledge-base match strength to the structured fields, in the same call.",
+              "children": [
+                {
+                  "kind": "step",
+                  "app": "Code",
+                  "action": "run",
+                  "label": "Code: check output, pick label",
+                  "note": "Confirms the AI step ran, the category is allowed and the reply has text; then picks the Gmail label and builds HTML.",
+                  "children": [
+                    {
+                      "kind": "branch",
+                      "app": "Paths",
+                      "action": "branch",
+                      "label": "Valid output?",
+                      "children": [
+                        {
+                          "kind": "path",
+                          "app": "Paths",
+                          "action": "filter",
+                          "label": "Valid",
+                          "children": [
+                            {
+                              "kind": "step",
+                              "app": "Gmail",
+                              "action": "draft_v2_reply",
+                              "label": "Save reply as draft",
+                              "human": true,
+                              "note": "Adds the reply as an unsent draft in the same thread. The partner manager edits and sends it.",
+                              "children": [
+                                {
+                                  "kind": "stub",
+                                  "label": "Same steps as the core workflow",
+                                  "note": "Confirm the draft, record it, label by category, mark read and archive."
+                                },
+                                {
+                                  "kind": "branch",
+                                  "app": "Paths",
+                                  "action": "branch",
+                                  "label": "Any partner signals?",
+                                  "new": true,
+                                  "note": "Paths run every matching branch, so one email can raise an alert and log a gap.",
+                                  "children": [
+                                    {
+                                      "kind": "path",
+                                      "app": "Paths",
+                                      "action": "filter",
+                                      "label": "At risk or payment dispute",
+                                      "new": true,
+                                      "note": "High churn risk, negative sentiment, or a payment dispute topic.",
+                                      "children": [
+                                        {
+                                          "kind": "step",
+                                          "app": "Slack",
+                                          "action": "direct_message",
+                                          "label": "Alert the partnerships lead",
+                                          "new": true,
+                                          "note": "Sends sender, topic, sentiment and a draft link, so a person can step in before the partner leaves."
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "path",
+                                      "app": "Paths",
+                                      "action": "filter",
+                                      "label": "Weak knowledge-base match",
+                                      "new": true,
+                                      "children": [
+                                        {
+                                          "kind": "step",
+                                          "app": "Zapier Tables",
+                                          "action": "create_record",
+                                          "label": "Log a knowledge gap",
+                                          "new": true,
+                                          "note": "Saves the question, topic and category to a gap table that the weekly scorecard groups into proposed answers."
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "path",
+                                      "app": "Paths",
+                                      "action": "filter",
+                                      "label": "Every drafted email",
+                                      "new": true,
+                                      "children": [
+                                        {
+                                          "kind": "step",
+                                          "app": "Zapier Tables",
+                                          "action": "update_record",
+                                          "label": "Save signals and draft time",
+                                          "new": true,
+                                          "note": "Adds topic, sentiment and draft time to the draft record for the reply-time check and weekly scorecard."
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "path",
+                          "app": "Paths",
+                          "action": "filter",
+                          "label": "Invalid or AI error",
+                          "children": [
+                            {
+                              "kind": "stub",
+                              "label": "Same steps as the core workflow",
+                              "note": "Manual review label, then Log & alert (shared); not recorded as handled, so a rerun can retry."
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "Reply times and scorecard",
+        "tree": {
+          "kind": "step",
+          "app": "Schedule",
+          "action": "everyDay",
+          "label": "Each weekday morning",
+          "new": true,
+          "note": "One scheduled zap runs the daily reply-time check and, once a week, the scorecard.",
+          "children": [
+            {
+              "kind": "branch",
+              "app": "Paths",
+              "action": "branch",
+              "label": "Which job today?",
+              "new": true,
+              "children": [
+                {
+                  "kind": "path",
+                  "app": "Paths",
+                  "action": "filter",
+                  "label": "Weekdays: reply-time check",
+                  "new": true,
+                  "children": [
+                    {
+                      "kind": "step",
+                      "app": "Zapier Tables",
+                      "action": "find_record",
+                      "label": "Find drafts not yet sent",
+                      "new": true,
+                      "note": "Draft records with no matching sent reply, older than the response window the team sets per category.",
+                      "children": [
+                        {
+                          "kind": "step",
+                          "app": "Looping",
+                          "action": "loop_values_line_items",
+                          "label": "For each overdue draft",
+                          "new": true,
+                          "children": [
+                            {
+                              "kind": "branch",
+                              "app": "Paths",
+                              "action": "branch",
+                              "label": "How overdue?",
+                              "new": true,
+                              "children": [
+                                {
+                                  "kind": "path",
+                                  "app": "Paths",
+                                  "action": "filter",
+                                  "label": "Past the response window",
+                                  "new": true,
+                                  "similar": "+1 similar: past escalation window, alerts the team lead",
+                                  "children": [
+                                    {
+                                      "kind": "step",
+                                      "app": "Slack",
+                                      "action": "direct_message",
+                                      "label": "Nudge the partner manager",
+                                      "new": true,
+                                      "note": "Sends subject, partner, age and a Gmail link to the waiting draft."
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "kind": "path",
+                  "app": "Paths",
+                  "action": "filter",
+                  "label": "Start of week: scorecard",
+                  "new": true,
+                  "children": [
+                    {
+                      "kind": "step",
+                      "app": "Zapier Tables",
+                      "action": "find_record",
+                      "label": "Pull last week's records",
+                      "new": true,
+                      "note": "Draft records with their sent replies, signals and gap rows from the past week.",
+                      "children": [
+                        {
+                          "kind": "step",
+                          "app": "Code",
+                          "action": "run",
+                          "label": "Code: edit rate by category",
+                          "new": true,
+                          "note": "Compares each AI draft with the sent reply: sent as is, lightly edited or rewritten; plus median time to send.",
+                          "children": [
+                            {
+                              "kind": "step",
+                              "app": "AI by Zapier",
+                              "action": "get_completion",
+                              "label": "AI: themes, risks, gap answers",
+                              "ai": true,
+                              "new": true,
+                              "note": "Summarises recurring topics and at-risk partners, groups knowledge gaps and drafts proposed Q&A entries as structured fields.",
+                              "children": [
+                                {
+                                  "kind": "branch",
+                                  "app": "Paths",
+                                  "action": "branch",
+                                  "label": "Valid output?",
+                                  "new": true,
+                                  "children": [
+                                    {
+                                      "kind": "path",
+                                      "app": "Paths",
+                                      "action": "filter",
+                                      "label": "Valid",
+                                      "new": true,
+                                      "children": [
+                                        {
+                                          "kind": "step",
+                                          "app": "Slack",
+                                          "action": "channel_message",
+                                          "label": "Post the weekly scorecard",
+                                          "new": true,
+                                          "note": "Edit rates per category, missed reply times, top topics and at-risk partners, shared with partnerships, finance and marketing leads.",
+                                          "children": [
+                                            {
+                                              "kind": "step",
+                                              "app": "Zapier Tables",
+                                              "action": "create_record",
+                                              "label": "Keep scorecard history",
+                                              "new": true,
+                                              "note": "Stores one row per week so trends in edit rate and missed reply times stay comparable.",
+                                              "children": [
+                                                {
+                                                  "kind": "step",
+                                                  "app": "Slack",
+                                                  "action": "request_approval",
+                                                  "label": "Approve proposed gap answers",
+                                                  "human": true,
+                                                  "new": true,
+                                                  "note": "Each proposed answer goes through the same approval and audit as the learning loop before reaching the knowledge base."
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "kind": "path",
+                                      "app": "Paths",
+                                      "action": "filter",
+                                      "label": "Invalid or AI error",
+                                      "new": true,
+                                      "children": [
+                                        {
+                                          "kind": "step",
+                                          "app": "Sub-Zap",
+                                          "action": "call_subzap",
+                                          "label": "Log & alert (shared)",
+                                          "new": true,
+                                          "note": "Outcome: scorecard failed. The raw counts from the Code step still go out with the alert."
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
